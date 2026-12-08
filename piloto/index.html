@@ -83,6 +83,8 @@ details form{margin-top:12px}
   .composer textarea{font-size:16px;min-height:44px;max-height:28dvh;resize:none}
   .composer button{flex-shrink:0;min-height:44px}
 }
+.turn-pending .turn-answer{color:var(--muted)}
+@media(max-width:760px),(pointer:coarse) and (max-width:1024px){.turn{scroll-margin-bottom:110px}}
 </style>
 <script type="module">
 export const supabaseUrl = "https://hiambwtvpaimwfdprvcx.supabase.co";
@@ -175,24 +177,28 @@ async function start() {
       history.append(empty);
     }
     for (const turn of [...(turns.data ?? [])].reverse()) {
-      const article = document.createElement("article");
-      article.className = "turn";
-      const question = document.createElement("p");
-      question.className = "turn-question";
-      question.textContent = turn.question;
-      const author = document.createElement("p");
-      author.className = "turn-author";
-      author.textContent = "IVI";
-      const answer = document.createElement("p");
-      answer.className = "turn-answer";
-      answer.textContent = turn.answer;
-      article.append(question, author, answer);
-      history.append(article);
+      history.append(renderTurn(turn.question, turn.answer));
     }
     history.scrollTop = history.scrollHeight;
     if (turns.data?.length && matchMedia("(max-width:760px), (pointer:coarse) and (max-width:1024px)").matches) {
       history.lastElementChild?.scrollIntoView({block:"end"});
     }
+  }
+
+  function renderTurn(questionText, answerText) {
+    const article = document.createElement("article");
+    article.className = "turn";
+    const question = document.createElement("p");
+    question.className = "turn-question";
+    question.textContent = questionText;
+    const author = document.createElement("p");
+    author.className = "turn-author";
+    author.textContent = "IVI";
+    const answer = document.createElement("p");
+    answer.className = "turn-answer";
+    answer.textContent = answerText;
+    article.append(question, author, answer);
+    return article;
   }
 
   function submit(id, handler) {
@@ -255,23 +261,41 @@ async function start() {
     const question = form.elements.question.value.trim();
     if (!question || !userId) return;
     const owner = userId;
-    const { data } = await supabase.auth.getSession();
-    if (owner !== userId || data.session?.user.id !== owner) return;
     if (pendingMessage?.question !== question) {
       pendingMessage = { question, request_id: crypto.randomUUID() };
     }
-    const { error } = await supabase.functions.invoke("ivi-chat", { body: pendingMessage });
-    if (owner !== userId) return;
-    if (error) {
-      const detail = await error.context?.json?.().catch(() => null);
+    const feed = document.querySelector("#ivi-history");
+    const turn = renderTurn(question, "Pensando…");
+    turn.classList.add("turn-pending");
+    feed.querySelector("#empty-chat")?.remove();
+    feed.append(turn);
+    turn.scrollIntoView({block:"end"});
+    try {
+      const { data, error } = await supabase.functions.invoke("ivi-chat", { body: pendingMessage });
       if (owner !== userId) return;
-      if (detail?.error === "refunded") pendingMessage = undefined;
-      status.textContent = "A IVI não conseguiu responder. Tente novamente.";
-      return;
+      if (error || typeof data?.answer !== "string") {
+        const detail = await error?.context?.json?.().catch(() => null);
+        if (owner !== userId) return;
+        if (detail?.error === "refunded") pendingMessage = undefined;
+        turn.querySelector(".turn-answer").textContent = "Não consegui responder agora. Sua mensagem ficou no campo para você tentar de novo.";
+        return;
+      }
+      pendingMessage = undefined;
+      turn.querySelector(".turn-answer").textContent = data.answer;
+      if (form.elements.question.value.trim() === question) form.reset();
+      const balance = document.querySelector("#ivi-access-status");
+      const trial = balance.textContent.match(/^Interações restantes: (\d+)$/);
+      if (trial) {
+        const remaining = Math.max(0, Number(trial[1]) - 1);
+        balance.textContent = remaining ? "Interações restantes: " + remaining : "As interações do seu teste terminaram.";
+        form.hidden = remaining === 0;
+      }
+      turn.querySelector(".turn-author").scrollIntoView({block:"nearest"});
+    } catch {
+      if (owner === userId) turn.querySelector(".turn-answer").textContent = "A conexão falhou. Tente enviar de novo.";
+    } finally {
+      turn.classList.remove("turn-pending");
     }
-    pendingMessage = undefined;
-    form.reset();
-    await showSession(data.session);
   });
 
   submit("#profile", async (form) => {
