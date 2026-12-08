@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Biblioteca da IVI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf6f3;color:#30242b;font:16px/1.55 system-ui,sans-serif}main,header{width:min(780px,calc(100% - 36px));margin:auto}header{padding:20px 0;border-bottom:1px solid #e0ced4;display:flex;justify-content:space-between}a{color:#772346}h1,h2{font-family:Georgia,serif;font-weight:normal}h1{font-size:clamp(2.4rem,6vw,4rem);margin-bottom:8px}section{padding:22px;border:1px solid #e0ced4;background:#fff;border-radius:14px;margin:20px 0}form,label{display:grid;gap:8px}form{gap:16px}input{width:100%;font:inherit;border:1px solid #ac8b98;border-radius:7px;padding:8px}button{font:inherit;font-weight:650;background:#772346;color:white;border:0;border-radius:8px;padding:9px 14px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.dates{display:grid;grid-template-columns:1fr 1fr;gap:12px}li{margin:8px 0;overflow-wrap:anywhere}:focus-visible{outline:3px solid #25566b;outline-offset:3px}
+</style>
+</head>
+<body>
+<header><a href="/">IVI MK</a><a href="/piloto/">Voltar à IVI</a></header>
+<main>
+<h1>Biblioteca da IVI</h1>
+<p id="status" role="status">Verificando seu acesso…</p>
+<section id="signin" hidden>
+  <h2>Entrar</h2>
+  <form id="login">
+    <label>E-mail <input name="email" type="email" autocomplete="email" required></label>
+    <label>Senha <input name="password" type="password" autocomplete="current-password" required></label>
+    <button>Entrar</button>
+  </form>
+</section>
+<div id="library" hidden>
+<section>
+  <h2>Enviar subsídio</h2>
+  <form id="upload">
+    <label>Título <input name="title" maxlength="180" placeholder="Ex.: Caderno Carreira" required></label>
+    <label>Edição <input name="edition" maxlength="80" placeholder="Ex.: Dezembro de 2026" required></label>
+    <div class="dates">
+      <label>Vigente a partir de <input type="date" name="valid_from" required></label>
+      <label>Vigente até <input type="date" name="valid_until"></label>
+    </div>
+    <label>Arquivo (PDF, DOCX, TXT ou MD, até 20 MB) <input name="file" type="file" accept=".pdf,.docx,.txt,.md" required></label>
+    <button>Enviar e indexar</button>
+  </form>
+</section>
+<section>
+  <h2>Arquivos enviados</h2>
+  <p id="empty">Carregando…</p>
+  <ul id="documents"></ul>
+  <button id="refresh">Atualizar status</button>
+</section>
+</div>
+</main>
+<script type="module">
+export const supabaseUrl = "https://hiambwtvpaimwfdprvcx.supabase.co";
+export const supabasePublishableKey = "sb_publishable_0jUFx0C8qbi-u0OivvEbkg_asxTa_lh";
+
+
+
+const status = document.querySelector("#status");
+const panel = document.querySelector("#library");
+const signin = document.querySelector("#signin");
+try {
+  const {createClient} = await import("https://esm.sh/@supabase/supabase-js@2.95.3");
+  const supabase = createClient(supabaseUrl,supabasePublishableKey);
+  async function list(message) {
+    const {data,error}=await supabase.functions.invoke("ivi-library",{method:"GET"});
+    panel.hidden=Boolean(error);
+    status.textContent=error ? "Não foi possível abrir a biblioteca. Confira se você entrou com a conta administradora." : message ?? "";
+    if(error) return;
+    const items=document.querySelector("#documents");
+    items.replaceChildren();
+    document.querySelector("#empty").textContent=data.documents.length ? "" : "Nenhum subsídio enviado.";
+    const states={indexing:"Indexando",ready:"Disponível para consulta dentro da vigência",failed:"Falha na indexação"};
+    for(const doc of data.documents){
+      const item=document.createElement("li");
+      item.textContent=doc.title+" · "+doc.edition+" · "+states[doc.state];
+      items.append(item);
+    }
+  }
+  async function updateSession(session) {
+    signin.hidden=Boolean(session);
+    panel.hidden=true;
+    if(session) await list();
+    else status.textContent="Entre com a mesma conta usada na área piloto.";
+  }
+  const {data}=await supabase.auth.getSession();
+  await updateSession(data.session);
+  document.querySelector("#login").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const form=event.currentTarget;
+    const button=form.querySelector("button");
+    button.disabled=true;
+    try {
+      const result=await supabase.auth.signInWithPassword({email:form.elements.email.value.trim(),password:form.elements.password.value});
+      if(result.error){status.textContent="Não foi possível entrar. Confira o e-mail e a senha.";return;}
+      form.reset();
+      await updateSession(result.data.session);
+    } finally {
+      button.disabled=false;
+    }
+  });
+  document.querySelector("#refresh").addEventListener("click",()=>void list());
+  document.querySelector("#upload").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const form=event.currentTarget;
+    const payload=new FormData(form);
+    if(payload.get("file").size>20*1024*1024){status.textContent="O arquivo ultrapassa 20 MB.";return;}
+    const button=form.querySelector("button");
+    button.disabled=true;
+    status.textContent="Enviando o documento…";
+    try {
+      const result=await supabase.functions.invoke("ivi-library",{body:payload});
+      if(result.error){
+        const detail=await result.error.context?.json?.().catch(()=>null);
+        status.textContent=detail?.error==="invalid_metadata" ? "Confira título, edição e vigência." :
+          "O envio ou a indexação falhou. Atualize o status antes de tentar novamente.";
+        return;
+      }
+      form.reset();
+      await list("Documento recebido. A indexação pode levar alguns minutos.");
+    } finally {
+      button.disabled=false;
+    }
+  });
+} catch { status.textContent="Não foi possível conectar à biblioteca."; }
+</script></body></html>
