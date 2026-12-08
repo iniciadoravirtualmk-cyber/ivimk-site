@@ -85,6 +85,8 @@ details form{margin-top:12px}
 }
 .turn-pending .turn-answer{color:var(--muted)}
 @media(max-width:760px),(pointer:coarse) and (max-width:1024px){.turn{scroll-margin-bottom:110px}}
+.turn-tools,.composer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.turn-tools button{font-size:.8rem;padding:5px 9px}.turn-image{display:block;width:min(100%,440px);height:auto;border-radius:14px}.composer-actions{justify-content:flex-end}
+@media(max-width:760px),(pointer:coarse) and (max-width:1024px){.composer:not([hidden]){display:grid;gap:7px}.composer-actions button{min-height:39px}.workspace:has(.composer:not([hidden])){padding-bottom:calc(153px + env(safe-area-inset-bottom,0px))}.turn{scroll-margin-bottom:155px}}
 </style>
 <script type="module">
 export const supabaseUrl = "https://hiambwtvpaimwfdprvcx.supabase.co";
@@ -158,7 +160,7 @@ async function start() {
       supabase.functions.invoke("ivi-access", {
         headers: { Authorization: "Bearer " + session.access_token }
       }),
-      supabase.from("ivi_chat_turns").select("question, answer")
+      supabase.from("ivi_chat_turns").select("question, answer, image_path")
         .order("created_at", { ascending: false }).limit(20)
     ]);
     if (owner !== userId || recovering) return;
@@ -177,7 +179,10 @@ async function start() {
       history.append(empty);
     }
     for (const turn of [...(turns.data ?? [])].reverse()) {
-      history.append(renderTurn(turn.question, turn.answer));
+      const entry = renderTurn(turn.question, turn.answer);
+      history.append(entry);
+      addTurnTools(entry, turn.answer, turn.image_path);
+
     }
     history.scrollTop = history.scrollHeight;
     if (turns.data?.length && matchMedia("(max-width:760px), (pointer:coarse) and (max-width:1024px)").matches) {
@@ -199,6 +204,74 @@ async function start() {
     answer.textContent = answerText;
     article.append(question, author, answer);
     return article;
+  }
+
+  function addTurnTools(turn, answer, imagePath) {
+    const tools = document.createElement("div");
+    tools.className = "turn-tools";
+    turn.append(tools);
+    if (imagePath) {
+      const media = document.createElement("div");
+      turn.insertBefore(media, tools);
+      void supabase.storage.from("ivi-chat-images").createSignedUrl(imagePath, 3600).then(({data,error}) => {
+        if (error || !data?.signedUrl) { media.textContent = "Não consegui carregar a imagem. Reabra a conversa para tentar novamente."; return; }
+        const img = document.createElement("img");
+        img.className = "turn-image";
+        img.alt = "Imagem criada pela IVI";
+        img.src = data.signedUrl;
+        media.append(img);
+      });
+      const download = document.createElement("button");
+      download.type = "button";
+      download.className = "secondary";
+      download.textContent = "Baixar imagem";
+      download.addEventListener("click", async () => {
+        download.disabled = true;
+        try {
+          const {data, error} = await supabase.storage.from("ivi-chat-images").createSignedUrl(imagePath, 60, {download:"ivi-imagem.jpg"});
+          if (error || !data?.signedUrl) throw Error("download_unavailable");
+          const link = document.createElement("a");
+          link.href = data.signedUrl;
+          link.rel = "noopener";
+          link.click();
+        } catch { download.textContent = "Tentar baixar imagem"; }
+        finally { download.disabled = false; }
+      });
+      tools.append(download);
+      return;
+    }
+    const pdfButton = document.createElement("button");
+    pdfButton.type = "button";
+    pdfButton.className = "secondary";
+    pdfButton.textContent = "Baixar PDF";
+    pdfButton.addEventListener("click", async () => {
+      pdfButton.disabled = true;
+      try {
+        const {jsPDF} = await import("https://esm.sh/jspdf@4.2.1");
+        const pdf = new jsPDF({compress:true});
+        pdf.setProperties({title:"Material preparado pela IVI",author:"IVI MK"});
+        pdf.setFont("helvetica","bold");
+        pdf.setFontSize(18);
+        pdf.setTextColor(110,40,72);
+        pdf.text("IVI MK",17,19);
+        pdf.setFont("helvetica","normal");
+        pdf.setFontSize(11);
+        pdf.setTextColor(42,32,39);
+        let y=32;
+        const paragraphs=answer.normalize("NFC").replace(/^#{1,6}\s+/gm,"").replace(/\*\*([^*]+)\*\*/g,"$1").replace(/[^\u0009\u000a\u000d\u0020-\u00ff\u2013\u2014\u2018-\u201d\u2022\u2026\u20ac]/gu,"").split("\n");
+        for (const paragraph of paragraphs) {
+          const lines=paragraph ? pdf.splitTextToSize(paragraph,176) : [""];
+          for (const line of lines) {
+            if(y>277){pdf.addPage();y=19;}
+            pdf.text(line,17,y);
+            y+=6;
+          }
+        }
+        pdf.save("material-ivi.pdf");
+      } catch { pdfButton.textContent = "Tentar baixar PDF"; }
+      finally { pdfButton.disabled = false; }
+    });
+    tools.append(pdfButton);
   }
 
   function submit(id, handler) {
@@ -257,15 +330,16 @@ async function start() {
     status.textContent = "Senha atualizada.";
   });
 
-  submit("#ivi-message", async (form) => {
+  submit("#ivi-message", async (form, action) => {
     const question = form.elements.question.value.trim();
     if (!question || !userId) return;
     const owner = userId;
-    if (pendingMessage?.question !== question) {
-      pendingMessage = { question, request_id: crypto.randomUUID() };
+    const mode = action === "image" ? "image" : "text";
+    if (pendingMessage?.question !== question || pendingMessage.mode !== mode) {
+      pendingMessage = { question, mode, request_id: crypto.randomUUID() };
     }
     const feed = document.querySelector("#ivi-history");
-    const turn = renderTurn(question, "Pensando…");
+    const turn = renderTurn(question, mode === "image" ? "Preparando sua imagem… Isso pode levar um pouco mais." : "Pensando…");
     turn.classList.add("turn-pending");
     feed.querySelector("#empty-chat")?.remove();
     feed.append(turn);
@@ -282,6 +356,7 @@ async function start() {
       }
       pendingMessage = undefined;
       turn.querySelector(".turn-answer").textContent = data.answer;
+      addTurnTools(turn, data.answer, data.image_path);
       if (form.elements.question.value.trim() === question) form.reset();
       const balance = document.querySelector("#ivi-access-status");
       const trial = balance.textContent.match(/^Interações restantes: (\d+)$/);
@@ -369,7 +444,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
     <div class="chat-feed" id="ivi-history" role="log" aria-label="Histórico da conversa"></div>
     <form id="ivi-message" class="composer" hidden>
       <label>Mensagem <textarea name="question" rows="1" maxlength="4000" placeholder="O que vamos organizar hoje?" required></textarea></label>
-      <button>Enviar</button>
+      <div class="composer-actions"><button type="submit" value="image" class="secondary">Criar imagem</button><button type="submit" value="text">Enviar</button></div>
     </form>
   </section>
 </section>
