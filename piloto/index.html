@@ -6,37 +6,59 @@
 <title>Minha conta | IVI MK</title>
 <meta name="robots" content="noindex,nofollow">
 <style>
-* { box-sizing: border-box; }
-:root { color-scheme: light; font: 16px/1.55 system-ui, sans-serif; color: #30242b; background: #faf6f3; }
-body { margin: 0; }
-.wrap { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
-.nav { display: flex; align-items: center; justify-content: space-between; padding-block: 20px; border-bottom: 1px solid #decdd2; }
-a { color: #772346; }
-.brand { font: bold 2.2rem Georgia, serif; text-decoration: none; }
-.brand span { color: #a14263; }
-.hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(24px, 6vw, 88px); align-items: center; padding-block: clamp(44px, 8vw, 100px); }
-.eyebrow { color: #772346; font-weight: 650; }
-h1, h2 { line-height: 1.08; font-family: Georgia, serif; font-weight: normal; margin-block: .25em; }
-.hero h1 { font-size: clamp(2.8rem, 6.5vw, 5.5rem); letter-spacing: -.045em; }
-h2 { font-size: clamp(2rem, 4vw, 3rem); }
-.intro { font-size: 1.17rem; max-width: 49ch; margin-bottom: 26px; }
-.panel { border: 1px solid #ead5db; border-radius: 18px; background: #fff; padding: clamp(20px, 4vw, 42px); }
-aside p + p { border-top: 1px solid #ead5db; padding-top: 16px; }
-.button, button { display: inline-block; border: 1px solid #772346; padding: 10px 18px; font: inherit; font-weight: 650; border-radius: 8px; background: #772346; color: #fff; text-decoration: none; cursor: pointer; }
-button.secondary { background: #fff; color: #772346; }
-button:disabled { opacity: .55; cursor: wait; }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 24px; }
-article { border-top: 1px solid #decdd2; }
-footer { border-top: 1px solid #decdd2; margin-top: 44px; padding-block: 22px; }
-.account { width: min(520px, calc(100% - 40px)); margin: 46px auto; }
-.account h1 { font-size: 2.5rem; }
-form { display: grid; gap: 16px; margin-block: 20px; }
-label { display: grid; gap: 4px; }
-input { width: 100%; border: 1px solid #9a7b87; padding: 10px; border-radius: 8px; font: inherit; }
-.actions { display: flex; gap: 8px; flex-wrap: wrap; }
-:focus-visible { outline: 3px solid #235076; outline-offset: 3px; }
-@media (max-width: 700px) { .grid, .hero { grid-template-columns: 1fr; } }
-
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#2a2027;--muted:#6d5e66;--berry:#6e2848;--line:#e9dce2;--paper:#f8f4f1;--card:#fff;--blush:#f3e3ea}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "DM Sans",system-ui,sans-serif}
+[hidden]{display:none!important}a{color:var(--berry);text-underline-offset:.2em}button,input,textarea{font:inherit}
+:focus-visible{outline:3px solid #286071;outline-offset:3px}
+.top{height:72px;padding:0 max(20px,calc((100vw - 1210px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);background:#fff}
+.brand{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--berry);font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.monogram{display:inline-grid;place-items:center;width:37px;height:37px;border-radius:50%;background:var(--berry);color:#fff;font-family:"Instrument Serif",Georgia,serif;font-size:24px;font-style:italic;letter-spacing:0}
+.top>a:last-child{font-weight:600;text-decoration:none;font-size:.9rem}
+.shell{width:min(1210px,calc(100% - 40px));margin:32px auto 44px}
+#status{margin:0 0 12px;color:var(--berry);font-size:.9rem}#status:empty{display:none}
+.auth-card{display:grid;grid-template-columns:1.1fr 1fr;min-height:440px;background:#fff;border:1px solid var(--line);border-radius:24px;overflow:hidden;max-width:940px;margin:48px auto}
+.intro{padding:clamp(26px,6vw,68px);background:radial-gradient(ellipse at 100% 0,#a6607f 0,transparent 52%),#632640;color:#fff;display:flex;flex-direction:column;justify-content:center}
+.eyebrow{font-size:.74rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;margin:0 0 8px}
+h1,h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.04;margin:0}
+.intro h1{font-size:clamp(3.15rem,6vw,5.1rem);letter-spacing:-.03em}
+.intro p:last-child{max-width:28ch;margin:18px 0 0;color:#f6e5ec}
+.auth-form{padding:clamp(24px,5vw,56px);align-self:center}
+.auth-form h2{font-size:2.75rem;margin:0 0 22px}
+.recovery{max-width:520px;margin:48px auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px}
+.recovery h1{font-size:2.9rem;margin-bottom:17px}
+.grid-form{display:grid;gap:15px}
+label{display:grid;gap:5px;font-weight:600;color:var(--ink)}
+input,textarea{width:100%;color:var(--ink);background:#fff;border:1px solid #cdbcc6;padding:10px 12px;border-radius:9px}
+textarea{resize:vertical;min-height:56px;max-height:180px}
+button{border:1px solid var(--berry);background:var(--berry);color:#fff;border-radius:9px;padding:9px 16px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.65;cursor:wait}
+button.secondary{color:var(--berry);background:#fff}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.workspace{display:grid;grid-template-columns:minmax(210px,270px) minmax(0,1fr);gap:22px;align-items:start}
+.sidebar{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:22px}
+.sidebar h2{font-size:2rem;margin:0 0 6px}
+.sidebar p{margin:0;color:var(--muted);overflow-wrap:anywhere}
+.sidebar .access{padding:10px 12px;border-radius:10px;background:var(--blush);color:#5b2440;font-weight:700;font-size:.89rem}
+.sidebar .account-row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.sidebar .account-row a{font-weight:700}
+details summary{cursor:pointer;font-weight:700;color:var(--berry)}
+details form{margin-top:12px}
+.chat{min-width:0;border:1px solid var(--line);background:#fff;border-radius:20px;overflow:hidden;display:grid;grid-template-rows:auto minmax(220px,1fr) auto;min-height:min(720px,calc(100dvh - 135px))}
+.chat-head{background:radial-gradient(ellipse at 95% 0,#f8e2ed,transparent 65%),#faf1f5;padding:20px 24px;border-bottom:1px solid var(--line);display:flex;gap:11px;align-items:center}
+.chat-head h1{font-size:2.4rem;color:#4b1c33}
+.chat-head p{margin:4px 0 0;color:var(--muted);font-size:.89rem}
+.chat-feed{padding:22px clamp(15px,4vw,30px);max-height:52dvh;overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain}
+.turn{display:grid;gap:12px;margin-bottom:22px}
+.turn:last-child{margin-bottom:0}
+.turn-question{justify-self:end;max-width:min(88%,58ch);background:#f2e1e9;padding:11px 14px;border-radius:14px 14px 3px 14px;margin:0;white-space:pre-wrap}
+.turn-answer{max-width:76ch;margin:0;padding:2px 0 0;white-space:pre-wrap}
+.turn-author{font-size:.73rem;letter-spacing:.09em;color:var(--berry);font-weight:700;margin:0}
+#empty-chat{font-family:"Instrument Serif",Georgia,serif;font-size:1.7rem;color:var(--muted);margin:12px 0}
+.composer{border-top:1px solid var(--line);padding:15px clamp(15px,4vw,24px);display:flex;align-items:end;gap:10px;background:#fff}
+.composer label{flex:1;min-width:0;font-size:.82rem}.composer button{min-height:45px}
+@media(max-width:700px){.top{height:60px}.shell{width:calc(100% - 24px);margin:14px auto 24px}.workspace,.auth-card{grid-template-columns:1fr;gap:12px}.auth-card{margin:10px auto;gap:0}.intro{padding:26px}.intro h1{font-size:3.35rem}.auth-form{padding:24px}.sidebar{padding:12px;gap:10px}.sidebar h2{font-size:1.6rem;margin:0}.sidebar .eyebrow{display:none}.chat{min-height:60dvh}.chat-head{padding:12px 15px}.chat-feed{max-height:54dvh;padding:16px}.composer{padding:11px}.actions button{flex:1}}
 </style>
 <script type="module">
 export const supabaseUrl = "https://hiambwtvpaimwfdprvcx.supabase.co";
@@ -93,6 +115,8 @@ async function start() {
     if (owner !== userId || recovering) return;
     if (error) status.textContent = "Não foi possível carregar seu perfil.";
     if (data) profile.elements.displayName.value = data.display_name;
+    document.querySelector("#greeting").textContent = data?.display_name ? "Olá, "+data.display_name.split(/\s+/)[0]+"!" : "Olá!";
+    document.querySelector("#admin-library").hidden = owner !== "6cece8e8-5188-430d-95e2-e77ba1595516";
     const [access, turns] = await Promise.all([
       supabase.functions.invoke("ivi-access", {
         headers: { Authorization: "Bearer " + session.access_token }
@@ -109,17 +133,28 @@ async function start() {
     };
     accessStatus.textContent = messages[access.data?.access_kind] ?? "Não foi possível consultar seu acesso.";
     messageForm.hidden = !["subscription", "trial"].includes(access.data?.access_kind);
-    if (turns.error) history.textContent = "Não foi possível carregar seu histórico.";
-    if (turns.data?.length === 0) history.textContent = "Nenhuma conversa foi registrada.";
-    for (const turn of turns.data ?? []) {
+    if (turns.error || turns.data?.length === 0) {
+      const empty = document.createElement("p");
+      empty.id = "empty-chat";
+      empty.textContent = turns.error ? "Não foi possível carregar seu histórico." : "Como posso te ajudar hoje?";
+      history.append(empty);
+    }
+    for (const turn of [...(turns.data ?? [])].reverse()) {
       const article = document.createElement("article");
-      const question = document.createElement("h3");
-      const answer = document.createElement("p");
+      article.className = "turn";
+      const question = document.createElement("p");
+      question.className = "turn-question";
       question.textContent = turn.question;
+      const author = document.createElement("p");
+      author.className = "turn-author";
+      author.textContent = "IVI";
+      const answer = document.createElement("p");
+      answer.className = "turn-answer";
       answer.textContent = turn.answer;
-      article.append(question, answer);
+      article.append(question, author, answer);
       history.append(article);
     }
+    history.scrollTop = history.scrollHeight;
   }
 
   function submit(id, handler) {
@@ -243,39 +278,39 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
 </script>
 </head>
 <body>
-<header class="wrap nav"><a class="brand" href="/">ivi<span>mk</span></a><a href="/">Página inicial</a></header>
-<main class="account panel">
+<header class="top"><a class="brand" href="/"><span class="monogram" aria-hidden="true">i</span> IVI MK</a><a href="/">Página inicial</a></header>
+<main class="shell">
 <p id="status" role="status" aria-live="polite">Verificando a sessão…</p>
-<section id="auth" hidden>
-<h1>Seu acesso à IVI</h1>
-<form id="credentials">
-<label>E-mail <input name="email" type="email" autocomplete="email" required></label>
-<label>Senha <input name="password" type="password" autocomplete="current-password" required></label>
-<div class="actions"><button>Entrar</button><button type="submit" value="reset" formnovalidate class="secondary">Recuperar senha</button></div>
-</form>
+<section id="auth" class="auth-card" hidden>
+  <div class="intro"><p class="eyebrow">Para consultoras independentes</p><h1>Sua mentora<br>em cada passo.</h1><p>Planeje suas metas, prepare suas conversas e organize o próximo passo com a IVI.</p></div>
+  <div class="auth-form"><h2>Entrar na IVI</h2>
+    <form id="credentials" class="grid-form">
+      <label>E-mail <input name="email" type="email" autocomplete="email" required></label>
+      <label>Senha <input name="password" type="password" autocomplete="current-password" required></label>
+      <div class="actions"><button>Entrar</button><button type="submit" value="reset" formnovalidate class="secondary">Recuperar senha</button></div>
+    </form>
+  </div>
 </section>
-<section id="recovery" hidden>
-<h1>Crie uma nova senha</h1>
-<form id="new-password"><label>Nova senha <input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button>Salvar senha</button></form>
+<section id="recovery" class="recovery" hidden>
+  <h1>Crie sua senha</h1>
+  <form id="new-password" class="grid-form"><label>Nova senha <input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button>Salvar senha</button></form>
 </section>
-<section id="account" hidden>
-<h1>Minha conta</h1>
-<p id="email"></p>
-<form id="profile"><label>Como podemos chamar você? <input name="displayName" maxlength="100" autocomplete="name" required></label><button>Salvar perfil</button></form>
-<section aria-labelledby="ivi-history-title">
-<h2 id="ivi-history-title">Conversas com a IVI</h2>
-<p id="ivi-access-status" role="status"></p>
-<form id="ivi-message" hidden>
-<label>Mensagem para a IVI <textarea name="question" maxlength="4000" required></textarea></label>
-<button>Enviar</button>
-</form>
-<div id="ivi-history"></div>
-</section>
-<button id="logout" class="secondary">Sair</button>
+<section id="account" class="workspace" hidden aria-label="Área da consultora">
+  <aside class="sidebar" aria-label="Conta e acesso">
+    <div><p class="eyebrow">Minha conta</p><h2 id="greeting">Olá!</h2><p id="email"></p></div>
+    <p id="ivi-access-status" class="access" role="status"></p>
+    <details><summary>Editar perfil</summary><form id="profile" class="grid-form"><label>Seu nome <input name="displayName" maxlength="100" autocomplete="name" required></label><button>Salvar perfil</button></form></details>
+    <div class="account-row"><a id="admin-library" href="/biblioteca/" hidden>Biblioteca</a><button id="logout" class="secondary">Sair</button></div>
+  </aside>
+  <section class="chat" aria-labelledby="ivi-history-title">
+    <header class="chat-head"><span class="monogram" aria-hidden="true">i</span><div><h1 id="ivi-history-title">Conversa com a IVI</h1><p>Sua mentora virtual</p></div></header>
+    <div class="chat-feed" id="ivi-history" role="log" aria-label="Histórico da conversa"></div>
+    <form id="ivi-message" class="composer" hidden>
+      <label>Mensagem <textarea name="question" rows="1" maxlength="4000" placeholder="O que vamos organizar hoje?" required></textarea></label>
+      <button>Enviar</button>
+    </form>
+  </section>
 </section>
 </main>
 </body>
 </html>
-
-
-
