@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha conta | IVI MK</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+* { box-sizing: border-box; }
+:root { color-scheme: light; font: 16px/1.55 system-ui, sans-serif; color: #30242b; background: #faf6f3; }
+body { margin: 0; }
+.wrap { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+.nav { display: flex; align-items: center; justify-content: space-between; padding-block: 20px; border-bottom: 1px solid #decdd2; }
+a { color: #772346; }
+.brand { font: bold 2.2rem Georgia, serif; text-decoration: none; }
+.brand span { color: #a14263; }
+.hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(24px, 6vw, 88px); align-items: center; padding-block: clamp(44px, 8vw, 100px); }
+.eyebrow { color: #772346; font-weight: 650; }
+h1, h2 { line-height: 1.08; font-family: Georgia, serif; font-weight: normal; margin-block: .25em; }
+.hero h1 { font-size: clamp(2.8rem, 6.5vw, 5.5rem); letter-spacing: -.045em; }
+h2 { font-size: clamp(2rem, 4vw, 3rem); }
+.intro { font-size: 1.17rem; max-width: 49ch; margin-bottom: 26px; }
+.panel { border: 1px solid #ead5db; border-radius: 18px; background: #fff; padding: clamp(20px, 4vw, 42px); }
+aside p + p { border-top: 1px solid #ead5db; padding-top: 16px; }
+.button, button { display: inline-block; border: 1px solid #772346; padding: 10px 18px; font: inherit; font-weight: 650; border-radius: 8px; background: #772346; color: #fff; text-decoration: none; cursor: pointer; }
+button.secondary { background: #fff; color: #772346; }
+button:disabled { opacity: .55; cursor: wait; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 24px; }
+article { border-top: 1px solid #decdd2; }
+footer { border-top: 1px solid #decdd2; margin-top: 44px; padding-block: 22px; }
+.account { width: min(520px, calc(100% - 40px)); margin: 46px auto; }
+.account h1 { font-size: 2.5rem; }
+form { display: grid; gap: 16px; margin-block: 20px; }
+label { display: grid; gap: 4px; }
+input { width: 100%; border: 1px solid #9a7b87; padding: 10px; border-radius: 8px; font: inherit; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+:focus-visible { outline: 3px solid #235076; outline-offset: 3px; }
+@media (max-width: 700px) { .grid, .hero { grid-template-columns: 1fr; } }
+
+</style>
+<script type="module">
+export const supabaseUrl = "https://hiambwtvpaimwfdprvcx.supabase.co";
+export const supabasePublishableKey = "sb_publishable_0jUFx0C8qbi-u0OivvEbkg_asxTa_lh";
+
+
+const invited = new URLSearchParams(location.hash.slice(1)).get('type') === 'invite' || new URLSearchParams(location.search).has('first_access');
+
+const status = document.querySelector("#status");
+const auth = document.querySelector("#auth");
+const account = document.querySelector("#account");
+const recovery = document.querySelector("#recovery");
+const profile = document.querySelector("#profile");
+
+async function start() {
+  if (!supabasePublishableKey) {
+    status.textContent = "O acesso de teste aguarda a configuração do Supabase.";
+    return;
+  }
+
+  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.95.3");
+  const supabase = createClient(supabaseUrl, supabasePublishableKey);
+  const redirectTo = new URL("./acesso.html", location.href).href;
+  let userId;
+  let recovering = false;
+  let firstAccess = invited;
+  let pendingMessage;
+  const messageForm = document.querySelector("#ivi-message");
+
+  async function showSession(session) {
+    if (userId !== session?.user.id) pendingMessage = undefined;
+    userId = session?.user.id;
+    messageForm.hidden = true;
+    auth.hidden = Boolean(userId);
+    account.hidden = !userId;
+    recovery.hidden = true;
+    if (userId && firstAccess) {
+      auth.hidden = account.hidden = true;
+      recovery.hidden = false;
+      return;
+    }
+    status.textContent = "";
+    profile.elements.displayName.value = "";
+    document.querySelector("#email").textContent = session?.user.email ?? "";
+    const history = document.querySelector("#ivi-history");
+    const accessStatus = document.querySelector("#ivi-access-status");
+    history.replaceChildren();
+    accessStatus.textContent = "";
+    if (!userId) return;
+
+    const owner = userId;
+    const { data, error } = await supabase.from("profiles")
+      .select("display_name").eq("id", owner).maybeSingle();
+    if (owner !== userId || recovering) return;
+    if (error) status.textContent = "Não foi possível carregar seu perfil.";
+    if (data) profile.elements.displayName.value = data.display_name;
+    const [access, turns] = await Promise.all([
+      supabase.functions.invoke("ivi-access", {
+        headers: { Authorization: "Bearer " + session.access_token }
+      }),
+      supabase.from("ivi_chat_turns").select("question, answer")
+        .order("created_at", { ascending: false }).limit(20)
+    ]);
+    if (owner !== userId || recovering) return;
+    const messages = {
+      subscription: "Assinatura ativa.",
+      trial: "Interações restantes: " + (access.data?.remaining_interactions ?? 0),
+      trial_exhausted: "As interações do seu teste terminaram.",
+      no_access: "Sua conta ainda não tem um acesso ativo."
+    };
+    accessStatus.textContent = messages[access.data?.access_kind] ?? "Não foi possível consultar seu acesso.";
+    messageForm.hidden = !["subscription", "trial"].includes(access.data?.access_kind);
+    if (turns.error) history.textContent = "Não foi possível carregar seu histórico.";
+    if (turns.data?.length === 0) history.textContent = "Nenhuma conversa foi registrada.";
+    for (const turn of turns.data ?? []) {
+      const article = document.createElement("article");
+      const question = document.createElement("h3");
+      const answer = document.createElement("p");
+      question.textContent = turn.question;
+      answer.textContent = turn.answer;
+      article.append(question, answer);
+      history.append(article);
+    }
+  }
+
+  function submit(id, handler) {
+    document.querySelector(id).addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const buttons = [...form.querySelectorAll("button")];
+      buttons.forEach((button) => { button.disabled = true; });
+      status.textContent = "";
+      try {
+        await handler(form, event.submitter?.value);
+      } catch {
+        status.textContent = "Não foi possível completar a operação. Tente novamente.";
+      } finally {
+        buttons.forEach((button) => { button.disabled = false; });
+      }
+    });
+  }
+
+  submit("#credentials", async (form, action) => {
+    const email = form.elements.email.value.trim();
+    const password = form.elements.password.value;
+    if (action === "reset") {
+      if (!form.elements.email.reportValidity()) return;
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+      status.textContent = error ? "Não foi possível enviar a solicitação." :
+        "Se existir uma conta com esse e-mail, confira sua caixa de entrada.";
+      return;
+    }
+    if (action === "signup" && password.length < 8) {
+      status.textContent = "Crie uma senha com pelo menos 8 caracteres.";
+      return;
+    }
+    const { data, error } = action === "signup"
+      ? await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } })
+      : await supabase.auth.signInWithPassword({ email, password });
+    if (error) status.textContent = action === "signup"
+      ? "Não foi possível criar a conta. Confira os dados e tente novamente."
+      : "Não foi possível entrar. Confira o e-mail, a senha e a confirmação da conta.";
+    if (!error && !data.session) status.textContent = "Confira seu e-mail para confirmar a conta.";
+    if (!error) form.reset();
+  });
+
+  submit("#new-password", async (form) => {
+    const { error } = await supabase.auth.updateUser({ password: form.elements.password.value });
+    if (error) {
+      status.textContent = "Não foi possível atualizar a senha. Solicite um novo link se ele expirou.";
+      return;
+    }
+    recovering = false;
+    firstAccess = false;
+    history.replaceState(null, "", location.pathname);
+    form.reset();
+    const { data } = await supabase.auth.getSession();
+    await showSession(data.session);
+    status.textContent = "Senha atualizada.";
+  });
+
+  submit("#ivi-message", async (form) => {
+    const question = form.elements.question.value.trim();
+    if (!question || !userId) return;
+    const owner = userId;
+    const { data } = await supabase.auth.getSession();
+    if (owner !== userId || data.session?.user.id !== owner) return;
+    if (pendingMessage?.question !== question) {
+      pendingMessage = { question, request_id: crypto.randomUUID() };
+    }
+    const { error } = await supabase.functions.invoke("ivi-chat", { body: pendingMessage });
+    if (owner !== userId) return;
+    if (error) {
+      const detail = await error.context?.json?.().catch(() => null);
+      if (owner !== userId) return;
+      if (detail?.error === "refunded") pendingMessage = undefined;
+      status.textContent = "A IVI não conseguiu responder. Tente novamente.";
+      return;
+    }
+    pendingMessage = undefined;
+    form.reset();
+    await showSession(data.session);
+  });
+
+  submit("#profile", async (form) => {
+    const displayName = form.elements.displayName.value.trim();
+    if (!userId || !displayName) {
+      status.textContent = "Informe seu nome.";
+      return;
+    }
+    const owner = userId;
+    const { error } = await supabase.from("profiles").upsert({ id: owner, display_name: displayName });
+    if (owner === userId) status.textContent = error ? "Não foi possível salvar seu perfil." : "Perfil salvo.";
+  });
+
+  document.querySelector("#logout").addEventListener("click", async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) status.textContent = "Não foi possível sair. Tente novamente.";
+  });
+
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY") {
+      recovering = true;
+      if (userId !== session?.user.id) pendingMessage = undefined;
+    userId = session?.user.id;
+    messageForm.hidden = true;
+      auth.hidden = account.hidden = true;
+      recovery.hidden = false;
+      status.textContent = "";
+    } else if ((event === "INITIAL_SESSION" && !recovering) ||
+      event === "SIGNED_OUT" || (event === "SIGNED_IN" && !recovering && userId !== session?.user.id)) {
+      if (event === "SIGNED_OUT") recovering = false;
+      setTimeout(() => {
+        if (!recovering) void showSession(session);
+      }, 0);
+    }
+  });
+}
+
+start().catch(() => { status.textContent = "Não foi possível carregar a conexão de acesso."; });
+
+
+
+</script>
+</head>
+<body>
+<header class="wrap nav"><a class="brand" href="/">ivi<span>mk</span></a><a href="/">Página inicial</a></header>
+<main class="account panel">
+<p id="status" role="status" aria-live="polite">Verificando a sessão…</p>
+<section id="auth" hidden>
+<h1>Seu acesso à IVI</h1>
+<form id="credentials">
+<label>E-mail <input name="email" type="email" autocomplete="email" required></label>
+<label>Senha <input name="password" type="password" autocomplete="current-password" required></label>
+<div class="actions"><button>Entrar</button><button type="submit" value="reset" formnovalidate class="secondary">Recuperar senha</button></div>
+</form>
+</section>
+<section id="recovery" hidden>
+<h1>Crie uma nova senha</h1>
+<form id="new-password"><label>Nova senha <input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button>Salvar senha</button></form>
+</section>
+<section id="account" hidden>
+<h1>Minha conta</h1>
+<p id="email"></p>
+<form id="profile"><label>Como podemos chamar você? <input name="displayName" maxlength="100" autocomplete="name" required></label><button>Salvar perfil</button></form>
+<section aria-labelledby="ivi-history-title">
+<h2 id="ivi-history-title">Conversas com a IVI</h2>
+<p id="ivi-access-status" role="status"></p>
+<form id="ivi-message" hidden>
+<label>Mensagem para a IVI <textarea name="question" maxlength="4000" required></textarea></label>
+<button>Enviar</button>
+</form>
+<div id="ivi-history"></div>
+</section>
+<button id="logout" class="secondary">Sair</button>
+</section>
+</main>
+</body>
+</html>
+
+
+
