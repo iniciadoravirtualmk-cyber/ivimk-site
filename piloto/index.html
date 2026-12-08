@@ -70,23 +70,40 @@ details form{margin-top:12px}
 @media(max-width:700px){.intro{min-height:340px;background:#632640}.intro-portrait{background-position:center 31%}.intro h1{font-size:2.75rem}.portrait-avatar{width:42px;height:42px;flex-basis:42px}}
 
 
-@media(max-width:760px),(pointer:coarse) and (max-width:1024px){
-  .workspace:has(.composer:not([hidden])){padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
-  .chat{min-height:0;grid-template-rows:auto auto auto}
-  .chat-feed{max-height:none;min-height:160px;overflow:visible}
-  .composer:not([hidden]){
-    position:fixed;z-index:5;right:0;left:0;
-    bottom:var(--ivi-keyboard-inset,0px);
-    padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
-    box-shadow:0 -4px 20px #2a202715;
-  }
-  .composer textarea{font-size:16px;min-height:44px;max-height:28dvh;resize:none}
-  .composer button{flex-shrink:0;min-height:44px}
-}
+
 .turn-pending .turn-answer{color:var(--muted)}
-@media(max-width:760px),(pointer:coarse) and (max-width:1024px){.turn{scroll-margin-bottom:110px}}
+
 .turn-tools,.composer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.turn-tools button{font-size:.8rem;padding:5px 9px}.turn-image{display:block;width:min(100%,440px);height:auto;border-radius:14px}.composer-actions{justify-content:flex-end}
-@media(max-width:760px),(pointer:coarse) and (max-width:1024px){.composer:not([hidden]){display:grid;gap:7px}.composer-actions button{min-height:39px}.workspace:has(.composer:not([hidden])){padding-bottom:calc(153px + env(safe-area-inset-bottom,0px))}.turn{scroll-margin-bottom:155px}}
+
+@media(max-width:760px),(pointer:coarse) and (max-width:1024px){
+  html:has(#account:not([hidden])){overflow:hidden}
+  body:has(#account:not([hidden])){height:var(--ivi-visible-height,100dvh);overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+  body:has(#account:not([hidden])) .top{height:52px}
+  .shell:has(#account:not([hidden])){margin:0;width:100%;min-height:0;display:flex;flex-direction:column}
+  .shell:has(#account:not([hidden])) #status:not(:empty){padding:4px 12px;margin:0}
+  .workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0;align-items:stretch}
+  .sidebar{grid-row:1;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;border-radius:0;border:0;border-bottom:1px solid var(--line);padding:8px 12px}
+  .sidebar h2,.sidebar #email,.sidebar .eyebrow{display:none}
+  .sidebar .access{grid-column:1;grid-row:1;padding:5px 8px;align-self:center}
+  .sidebar details{grid-column:1/-1;grid-row:2;font-size:.82rem;max-height:110px;overflow:auto}
+  .sidebar .account-row{grid-column:2;grid-row:1;font-size:.82rem}
+  .sidebar .account-row button{padding:4px 8px}
+  .chat{grid-row:2;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;border:0;border-radius:0}
+  .chat-head{padding:7px 12px;gap:8px}
+  .chat-head h1{font-size:1.85rem}
+  .chat-head p{display:none}
+  .chat-head .portrait-avatar{width:34px;height:34px;flex-basis:34px}
+  .chat-feed{min-height:0;max-height:none;overflow:auto;padding:13px 12px}
+  .composer{position:static;box-shadow:none;padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+  .composer label{font-size:.75rem}
+  .composer textarea{font-size:16px;min-height:45px;max-height:28dvh;resize:none}
+  .composer-actions{display:grid;gap:4px}
+  .composer-actions button{min-height:30px;font-size:.79rem;padding:4px 10px}
+  body[data-keyboard-open] .top,body[data-keyboard-open] .sidebar{display:none}
+  body[data-keyboard-open]:has(#account:not([hidden])){grid-template-rows:minmax(0,1fr)}
+  body[data-keyboard-open] .workspace{grid-template-rows:minmax(0,1fr)}
+  body[data-keyboard-open] .chat{grid-row:1}
+}
 </style>
 <script type="module">
 export const supabaseUrl = "https://hiambwtvpaimwfdprvcx.supabase.co";
@@ -104,8 +121,9 @@ const profile = document.querySelector("#profile");
 if (window.visualViewport) {
   const viewport = window.visualViewport;
   const keepComposerVisible = () => {
-    const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-    document.documentElement.style.setProperty("--ivi-keyboard-inset", inset + "px");
+    const available = Math.round(viewport.height);
+    document.documentElement.style.setProperty("--ivi-visible-height", available + "px");
+    document.body.toggleAttribute("data-keyboard-open", window.innerHeight - available > 120);
   };
   viewport.addEventListener("resize", keepComposerVisible);
   viewport.addEventListener("scroll", keepComposerVisible);
@@ -185,9 +203,7 @@ async function start() {
 
     }
     history.scrollTop = history.scrollHeight;
-    if (turns.data?.length && matchMedia("(max-width:760px), (pointer:coarse) and (max-width:1024px)").matches) {
-      history.lastElementChild?.scrollIntoView({block:"end"});
-    }
+
   }
 
   function renderTurn(questionText, answerText) {
@@ -343,7 +359,7 @@ async function start() {
     turn.classList.add("turn-pending");
     feed.querySelector("#empty-chat")?.remove();
     feed.append(turn);
-    turn.scrollIntoView({block:"end"});
+    feed.scrollTop = feed.scrollHeight;
     try {
       const { data, error } = await supabase.functions.invoke("ivi-chat", { body: pendingMessage });
       if (owner !== userId) return;
@@ -365,7 +381,8 @@ async function start() {
         balance.textContent = remaining ? "Interações restantes: " + remaining : "As interações do seu teste terminaram.";
         form.hidden = remaining === 0;
       }
-      turn.querySelector(".turn-author").scrollIntoView({block:"nearest"});
+      const replyOffset = turn.querySelector(".turn-author").getBoundingClientRect().top - feed.getBoundingClientRect().top;
+      if (replyOffset > feed.clientHeight - 40) feed.scrollTop += replyOffset - 24;
     } catch {
       if (owner === userId) turn.querySelector(".turn-answer").textContent = "A conexão falhou. Tente enviar de novo.";
     } finally {
