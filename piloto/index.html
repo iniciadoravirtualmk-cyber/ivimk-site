@@ -139,13 +139,17 @@ details form{margin-top:12px}
   .composer-toolbar{grid-column:1}.composer-toolbar button,.file-control{min-height:32px}
   .chat-head .back-to-panel{font-size:.75rem}
 }
+.auth-notice{margin:0;color:var(--berry);font-size:.89rem}.auth-notice:empty{display:none}
 </style>
 <script type="module">
 export const supabaseUrl = "https://hiambwtvpaimwfdprvcx.supabase.co";
 export const supabasePublishableKey = "sb_publishable_0jUFx0C8qbi-u0OivvEbkg_asxTa_lh";
 
 
-const linkType = new URLSearchParams(location.hash.slice(1)).get("type");
+const authLinkParams = new URLSearchParams(location.hash.slice(1));
+const linkType = authLinkParams.get("type");
+const linkError = authLinkParams.get("error_code") || new URLSearchParams(location.search).get("error_code");
+const authNotice = document.querySelector("#auth-notice");
 const invited = ["invite","recovery"].includes(linkType) || new URLSearchParams(location.search).has("first_access");
 
 const status = document.querySelector("#status");
@@ -294,7 +298,11 @@ async function start() {
     const accessStatus = document.querySelector("#ivi-access-status");
     history.replaceChildren();
     accessStatus.textContent = "";
-    if (!userId) return;
+    if (!userId) {
+      if(linkError && !authNotice.textContent) authNotice.textContent = "Esse link de acesso expirou ou foi usado. Peça um novo e-mail de recuperação.";
+      return;
+    }
+    authNotice.textContent = "";
     account.classList.toggle("portal-dashboard", !chatView);
     chatPanel.hidden = !chatView;
     dashboard.hidden = chatView;
@@ -482,11 +490,18 @@ async function start() {
   submit("#credentials", async (form, action) => {
     const email = form.elements.email.value.trim();
     const password = form.elements.password.value;
+    authNotice.textContent = "";
     if (action === "reset") {
       if (!form.elements.email.reportValidity()) return;
+      authNotice.textContent = "Solicitando o e-mail de recuperação…";
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
-      status.textContent = error ? "Não foi possível enviar a solicitação." :
-        "Se existir uma conta com esse e-mail, confira sua caixa de entrada.";
+      if (!error) {
+        authNotice.textContent = "Se o e-mail estiver cadastrado, você receberá um link para criar outra senha. Use a mensagem mais recente.";
+      } else if (error.status === 429 || error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit") {
+        authNotice.textContent = "O envio foi limitado por muitas tentativas. Use o último e-mail recebido. Se o link tiver expirado, aguarde para solicitar outro.";
+      } else {
+        authNotice.textContent = "Não consegui solicitar o e-mail de recuperação agora. Tente mais tarde.";
+      }
       return;
     }
     if (action === "signup" && password.length < 8) {
@@ -641,6 +656,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
       <label>E-mail <input name="email" type="email" autocomplete="email" required></label>
       <label>Senha <input name="password" type="password" autocomplete="current-password" required></label>
       <div class="actions"><button>Entrar</button><button type="submit" value="reset" formnovalidate class="secondary">Recuperar senha</button></div>
+      <p id="auth-notice" class="auth-notice" role="status" aria-live="polite"></p>
     </form>
   </div>
 </section>
