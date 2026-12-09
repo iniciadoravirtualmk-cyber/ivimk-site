@@ -145,7 +145,8 @@ export const supabaseUrl = "https://hiambwtvpaimwfdprvcx.supabase.co";
 export const supabasePublishableKey = "sb_publishable_0jUFx0C8qbi-u0OivvEbkg_asxTa_lh";
 
 
-const invited = new URLSearchParams(location.hash.slice(1)).get('type') === 'invite' || new URLSearchParams(location.search).has('first_access');
+const linkType = new URLSearchParams(location.hash.slice(1)).get("type");
+const invited = ["invite","recovery"].includes(linkType) || new URLSearchParams(location.search).has("first_access");
 
 const status = document.querySelector("#status");
 const auth = document.querySelector("#auth");
@@ -173,7 +174,7 @@ async function start() {
 
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.95.3");
   const supabase = createClient(supabaseUrl, supabasePublishableKey);
-  const redirectTo = new URL("./acesso.html", location.href).href;
+  const redirectTo = "https://www.ivimk.com.br/piloto/";
   let userId;
   let recovering = false;
   let firstAccess = invited;
