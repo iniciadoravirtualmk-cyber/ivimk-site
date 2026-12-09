@@ -348,6 +348,25 @@ async function start() {
 
   }
 
+  function renderAnswer(element, value) {
+    element.replaceChildren();
+    const parts=value.split(/(\[[^\]\n]+\]\(https:\/\/[^\s)]+\)|https:\/\/[^\s<>]+[^\s<>.,;!?)])/giu);
+    parts.forEach((part,index)=>{
+      if(index%2===0) { element.append(document.createTextNode(part)); return; }
+      const md=part.match(/^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/u);
+      try {
+        const url=new URL(md?md[2]:part);
+        if(url.protocol!=="https:") throw Error("unsafe_link");
+        const link=document.createElement("a");
+        link.href=url.href;
+        link.target="_blank";
+        link.rel="noopener noreferrer";
+        link.textContent=md?md[1]:part;
+        element.append(link);
+      } catch { element.append(document.createTextNode(part)); }
+    });
+  }
+
   function renderTurn(questionText, answerText) {
     const article = document.createElement("article");
     article.className = "turn";
@@ -359,7 +378,7 @@ async function start() {
     author.textContent = "IVI";
     const answer = document.createElement("p");
     answer.className = "turn-answer";
-    answer.textContent = answerText;
+    renderAnswer(answer, answerText);
     const bubble=document.createElement("div");
     bubble.className="turn-question-wrap";
     bubble.append(question);
@@ -528,7 +547,7 @@ async function start() {
         return;
       }
       pendingMessage = undefined;
-      turn.querySelector(".turn-answer").textContent = data.answer;
+      renderAnswer(turn.querySelector(".turn-answer"), data.answer);
       addTurnTools(turn, data.answer, data.image_path);
       if (data.question && data.question !== question) turn.querySelector(".turn-question").textContent = data.question;
       if (form.elements.question.value.trim() === typed) form.elements.question.value = "";
