@@ -76,11 +76,11 @@ details form{margin-top:12px}
 .turn-tools,.composer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.turn-tools button{font-size:.8rem;padding:5px 9px}.turn-image{display:block;width:min(100%,440px);height:auto;border-radius:14px}.composer-actions{justify-content:flex-end}
 
 @media(max-width:760px),(pointer:coarse) and (max-width:1024px){
-  html:has(#account:not([hidden])){overflow:hidden}
-  body:has(#account:not([hidden])){height:var(--ivi-visible-height,100dvh);overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
-  body:has(#account:not([hidden])) .top{height:52px}
-  .shell:has(#account:not([hidden])){margin:0;width:100%;min-height:0;display:flex;flex-direction:column}
-  .shell:has(#account:not([hidden])) #status:not(:empty){padding:4px 12px;margin:0}
+  html:has(#account:not([hidden]):not(.portal-dashboard)){overflow:hidden}
+  body:has(#account:not([hidden]):not(.portal-dashboard)){height:var(--ivi-visible-height,100dvh);overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+  body:has(#account:not([hidden]):not(.portal-dashboard)) .top{height:52px}
+  .shell:has(#account:not([hidden]):not(.portal-dashboard)){margin:0;width:100%;min-height:0;display:flex;flex-direction:column}
+  .shell:has(#account:not([hidden]):not(.portal-dashboard)) #status:not(:empty){padding:4px 12px;margin:0}
   .workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0;align-items:stretch}
   .sidebar{grid-row:1;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;border-radius:0;border:0;border-bottom:1px solid var(--line);padding:8px 12px}
   .sidebar h2,.sidebar #email,.sidebar .eyebrow{display:none}
@@ -100,9 +100,44 @@ details form{margin-top:12px}
   .composer-actions{display:grid;gap:4px}
   .composer-actions button{min-height:30px;font-size:.79rem;padding:4px 10px}
   body[data-keyboard-open] .top,body[data-keyboard-open] .sidebar{display:none}
-  body[data-keyboard-open]:has(#account:not([hidden])){grid-template-rows:minmax(0,1fr)}
+  body[data-keyboard-open]:has(#account:not([hidden]):not(.portal-dashboard)){grid-template-rows:minmax(0,1fr)}
   body[data-keyboard-open] .workspace{grid-template-rows:minmax(0,1fr)}
   body[data-keyboard-open] .chat{grid-row:1}
+}
+
+:root{--berry:#a21d58;--blush:#fae6ef;--paper:#fff7fa;--line:#efd8e4}
+.portal-dashboard{display:grid;min-height:0;align-items:start;padding-bottom:24px}
+.dashboard{min-width:0;display:grid;gap:20px}
+.dashboard-hero{padding:clamp(24px,5vw,52px);border-radius:24px;border:1px solid var(--line);background:radial-gradient(ellipse at 95% 5%,#ffe0ef,transparent 68%),#fff}
+.dashboard-hero h1{font-size:clamp(2.75rem,6vw,4.5rem);color:#60203e}
+.dashboard-hero p{max-width:45ch;color:var(--muted)}
+.action-link{display:inline-block;border-radius:10px;padding:10px 15px;background:var(--berry);color:#fff;text-decoration:none;font-weight:700}
+.dashboard-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dashboard-metrics article{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px}
+.dashboard-metrics p{margin:0;color:var(--muted);font-size:.88rem}
+.dashboard-metrics strong{display:block;font-size:clamp(1.35rem,3vw,2.15rem);color:#60203e;line-height:1.2;margin-top:8px;overflow-wrap:anywhere}
+.avatar-control{display:grid;gap:8px}.avatar-control form{display:grid;gap:8px}
+.profile-avatar{width:52px;height:52px;object-fit:cover;border-radius:50%;border:2px solid #f4ccde}
+.turn-question-wrap{display:flex;align-items:flex-start;justify-content:flex-end;gap:7px}
+.turn-question-wrap .profile-avatar{width:30px;height:30px;flex-shrink:0}
+.chat-head .back-to-panel{margin-left:auto;font-weight:700;font-size:.85rem;white-space:nowrap}
+.composer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.composer-toolbar{display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.composer-toolbar button,.file-control{font-size:.8rem;padding:6px 9px;min-height:34px}
+.file-control{display:inline-flex;align-items:center;cursor:pointer;color:var(--berry);font-weight:700}
+.file-control input{position:absolute;width:1px;height:1px;opacity:0}
+.file-control:focus-within{outline:2px solid #286071;border-radius:6px}
+#attachment-note{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:#fff1f7;border-radius:7px;font-size:.8rem;gap:8px;overflow-wrap:anywhere}
+#attachment-note button{padding:3px 8px;font-size:.78rem;min-height:30px}
+@media(max-width:760px),(pointer:coarse) and (max-width:1024px){
+  #account.portal-dashboard{display:flex;flex-direction:column;gap:14px;overflow:visible}
+  .portal-dashboard .sidebar{border:1px solid var(--line);border-radius:14px;width:100%;display:grid;padding:12px;grid-template-columns:1fr}
+  .portal-dashboard .sidebar>*{grid-column:1;grid-row:auto}.portal-dashboard .sidebar h2,.portal-dashboard #email{display:block}
+  .portal-dashboard .sidebar details{max-height:none}.portal-dashboard .dashboard{width:100%}
+  .dashboard-metrics{gap:7px}.dashboard-metrics article{padding:10px}
+  .composer{grid-template-columns:minmax(0,1fr);gap:4px}.composer-actions{display:flex;flex-wrap:wrap}
+  .composer-toolbar{grid-column:1}.composer-toolbar button,.file-control{min-height:32px}
+  .chat-head .back-to-panel{font-size:.75rem}
 }
 </style>
 <script type="module">
@@ -144,9 +179,103 @@ async function start() {
   let firstAccess = invited;
   let pendingMessage;
   const messageForm = document.querySelector("#ivi-message");
+  const chatView = new URLSearchParams(location.search).get("chat") === "1";
+  const dashboard = document.querySelector("#dashboard");
+  const chatPanel = document.querySelector("#chat-panel");
+  const avatarControl = document.querySelector("#avatar-control");
+  let avatarUrl;
+  let attachment;
+  let recorder;
+  let microphone;
+  const maxUpload = 4 * 1024 * 1024;
+  const chatFile = document.querySelector("#chat-file");
+  const voiceButton = document.querySelector("#record-voice");
+  const fileTypes = {pdf:"application/pdf",txt:"text/plain",md:"text/markdown",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",webm:"audio/webm",ogg:"audio/ogg"};
+
+  document.querySelector("#open-chat").addEventListener("click", event => {
+    if (matchMedia("(max-width:760px), (pointer:coarse)").matches || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const popup = window.open(event.currentTarget.href,"ivi-chat","popup,width=850,height=850");
+    if (popup) { event.preventDefault(); popup.opener = null; popup.focus(); }
+  });
+
+  function selectAttachment(file) {
+    pendingMessage = undefined;
+    attachment = file;
+    chatFile.value = "";
+    document.querySelector("#attachment-note").hidden = !file;
+    document.querySelector("#attachment-name").textContent = file?.name ?? "";
+  }
+
+  chatFile.addEventListener("change", () => {
+    const file = chatFile.files[0];
+    if (!file) return;
+    if (file.size > maxUpload) { status.textContent = "Escolha um arquivo de até 4 MB."; return; }
+    selectAttachment(file);
+  });
+  document.querySelector("#remove-attachment").addEventListener("click", () => selectAttachment(undefined));
+
+  voiceButton.addEventListener("click", async () => {
+    if (recorder?.state === "recording") { recorder.stop(); return; }
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      status.textContent = "O microfone não está disponível neste navegador. Você pode anexar um áudio.";
+      return;
+    }
+    voiceButton.disabled = true;
+    try {
+      microphone = await navigator.mediaDevices.getUserMedia({audio:true});
+      const mime = ["audio/webm","audio/mp4","audio/ogg"].find(type=>MediaRecorder.isTypeSupported(type));
+      recorder = new MediaRecorder(microphone,mime ? {mimeType:mime} : undefined);
+      const chunks=[];
+      recorder.addEventListener("dataavailable", event => { if(event.data.size) chunks.push(event.data); });
+      const active = recorder;
+      const owner = userId;
+      const deadline = setTimeout(() => { if(active.state === "recording") active.stop(); },90000);
+      active.addEventListener("stop", () => {
+        clearTimeout(deadline);
+        microphone?.getTracks().forEach(track=>track.stop());
+        microphone=undefined;
+        voiceButton.textContent = "Gravar áudio";
+        if(owner!==userId || !chunks.length) return;
+        const mime = active.mimeType.split(";")[0] || "audio/webm";
+        const ext = mime==="audio/mp4" ? "m4a" : mime==="audio/ogg" ? "ogg" : "webm";
+        const clip = new File(chunks,"Mensagem de voz."+ext,{type:mime});
+        if(clip.size>maxUpload) { status.textContent = "O áudio ficou maior que 4 MB. Grave uma mensagem mais curta."; return; }
+        selectAttachment(clip);
+        status.textContent = "Áudio pronto. Toque em Enviar.";
+      },{once:true});
+      active.start();
+      voiceButton.textContent = "Parar gravação";
+      status.textContent = "Gravando mensagem de voz…";
+    } catch {
+      microphone?.getTracks().forEach(track=>track.stop());
+      microphone=undefined;
+      status.textContent = "Não consegui acessar seu microfone. Confira a permissão ou anexe um áudio.";
+    } finally { voiceButton.disabled = false; }
+  });
+
+  async function attachmentData(file) {
+    const ext=file.name.split(".").pop()?.toLowerCase();
+    const mime=fileTypes[ext];
+    if(!mime) throw Error("unsupported_file");
+    const encoded=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result);
+      reader.onerror=reject;
+      reader.readAsDataURL(file);
+    });
+    return {name:file.name.slice(0,180),mime,base64:encoded.slice(encoded.indexOf(",")+1)};
+  }
+
+  function showAvatar(url) {
+    avatarUrl=url;
+    const photo=document.querySelector("#profile-avatar");
+    photo.hidden=!url;
+    if(url) photo.src=url;
+    else photo.removeAttribute("src");
+  }
 
   async function showSession(session) {
-    if (userId !== session?.user.id) pendingMessage = undefined;
+    if (userId !== session?.user.id) { selectAttachment(undefined); showAvatar(undefined); }
     userId = session?.user.id;
     messageForm.hidden = true;
     auth.hidden = Boolean(userId);
@@ -165,6 +294,10 @@ async function start() {
     history.replaceChildren();
     accessStatus.textContent = "";
     if (!userId) return;
+    account.classList.toggle("portal-dashboard", !chatView);
+    chatPanel.hidden = !chatView;
+    dashboard.hidden = chatView;
+    avatarControl.hidden = chatView;
 
     const owner = userId;
     const { data, error } = await supabase.from("profiles")
@@ -174,12 +307,15 @@ async function start() {
     if (data) profile.elements.displayName.value = data.display_name;
     document.querySelector("#greeting").textContent = data?.display_name ? "Olá, "+data.display_name.split(/\s+/)[0]+"!" : "Olá!";
     document.querySelector("#admin-library").hidden = owner !== "6cece8e8-5188-430d-95e2-e77ba1595516";
-    const [access, turns] = await Promise.all([
+    const since = new Date(Date.now()-30*86400000).toISOString();
+    const [access, turns, avatar, month] = await Promise.all([
       supabase.functions.invoke("ivi-access", {
         headers: { Authorization: "Bearer " + session.access_token }
       }),
-      supabase.from("ivi_chat_turns").select("question, answer, image_path")
-        .order("created_at", { ascending: false }).limit(20)
+      supabase.from("ivi_chat_turns").select("question, answer, image_path", {count:"exact",head:!chatView})
+        .order("created_at", { ascending: false }).limit(20),
+      supabase.storage.from("ivi-avatars").createSignedUrl(owner+"/avatar",3600),
+      chatView ? Promise.resolve(null) : supabase.from("ivi_chat_turns").select("*",{count:"exact",head:true}).gte("created_at",since)
     ]);
     if (owner !== userId || recovering) return;
     const messages = {
@@ -189,11 +325,17 @@ async function start() {
       no_access: "Sua conta ainda não tem um acesso ativo."
     };
     accessStatus.textContent = messages[access.data?.access_kind] ?? "Não foi possível consultar seu acesso.";
+    showAvatar(avatar.data?.signedUrl);
+    document.querySelector("#dashboard-heading").textContent = data?.display_name ? "Que bom te ver, "+data.display_name.split(/\s+/)[0]+"!" : "Que bom te ver!";
+    document.querySelector("#usage-total").textContent = turns.count ?? "—";
+    document.querySelector("#usage-month").textContent = month?.count ?? "—";
+    document.querySelector("#usage-plan").textContent = ({subscription:"Assinatura",trial:"Teste",trial_exhausted:"Teste encerrado",no_access:"Sem acesso"})[access.data?.access_kind] ?? "—";
+    if (!chatView) return;
     messageForm.hidden = !["subscription", "trial"].includes(access.data?.access_kind);
     if (turns.error || turns.data?.length === 0) {
       const empty = document.createElement("p");
       empty.id = "empty-chat";
-      empty.textContent = turns.error ? "Não foi possível carregar seu histórico." : "Como posso te ajudar hoje?";
+      empty.textContent = turns.error ? "Não foi possível carregar seu histórico." : "Oi, meu amor… chega mais. Me conta como você está chegando hoje. Tô aqui pra você. 💗";
       history.append(empty);
     }
     for (const turn of [...(turns.data ?? [])].reverse()) {
@@ -218,7 +360,17 @@ async function start() {
     const answer = document.createElement("p");
     answer.className = "turn-answer";
     answer.textContent = answerText;
-    article.append(question, author, answer);
+    const bubble=document.createElement("div");
+    bubble.className="turn-question-wrap";
+    bubble.append(question);
+    if(avatarUrl) {
+      const img=document.createElement("img");
+      img.className="profile-avatar";
+      img.src=avatarUrl;
+      img.alt="Sua foto";
+      bubble.append(img);
+    }
+    article.append(bubble, author, answer);
     return article;
   }
 
@@ -347,12 +499,17 @@ async function start() {
   });
 
   submit("#ivi-message", async (form, action) => {
-    const question = form.elements.question.value.trim();
-    if (!question || !userId) return;
+    const typed = form.elements.question.value.trim();
+    const file = attachment;
+    if ((!typed && !file) || !userId || recorder?.state==="recording") return;
+    const question = typed || (file.type.startsWith("audio/") ? "Mensagem de voz" : "Me ajude com o arquivo anexado.");
     const owner = userId;
     const mode = action === "image" ? "image" : "text";
+    if (file && mode === "image") { status.textContent="Use Enviar para a IVI ler seu anexo."; return; }
     if (pendingMessage?.question !== question || pendingMessage.mode !== mode) {
-      pendingMessage = { question, mode, request_id: crypto.randomUUID() };
+      const media = file ? await attachmentData(file) : undefined;
+      if(owner!==userId) return;
+      pendingMessage = { question, mode, request_id: crypto.randomUUID(), attachment:media };
     }
     const feed = document.querySelector("#ivi-history");
     const turn = renderTurn(question, mode === "image" ? "Preparando sua imagem… Isso pode levar um pouco mais." : "Pensando…");
@@ -373,7 +530,9 @@ async function start() {
       pendingMessage = undefined;
       turn.querySelector(".turn-answer").textContent = data.answer;
       addTurnTools(turn, data.answer, data.image_path);
-      if (form.elements.question.value.trim() === question) form.reset();
+      if (data.question && data.question !== question) turn.querySelector(".turn-question").textContent = data.question;
+      if (form.elements.question.value.trim() === typed) form.elements.question.value = "";
+      if (attachment === file) selectAttachment(undefined);
       const balance = document.querySelector("#ivi-access-status");
       const trial = balance.textContent.match(/^Interações restantes: (\d+)$/);
       if (trial) {
@@ -388,6 +547,26 @@ async function start() {
     } finally {
       turn.classList.remove("turn-pending");
     }
+  });
+
+  submit("#avatar-form", async (form) => {
+    const file=form.elements.avatar.files[0];
+    const owner=userId;
+    if(!owner || !file || file.size>3*1024*1024 || !["image/png","image/jpeg","image/webp"].includes(file.type)){
+      status.textContent="Escolha uma foto JPG, PNG ou WebP de até 3 MB.";
+      return;
+    }
+    const bucket=supabase.storage.from("ivi-avatars");
+    const path=owner+"/avatar";
+    const {error}=await bucket.upload(path,file,{upsert:true,contentType:file.type,cacheControl:"60"});
+    if(owner!==userId) return;
+    if(error){status.textContent="Não consegui salvar sua foto.";return;}
+    const signed=await bucket.createSignedUrl(path,3600);
+    if(owner!==userId) return;
+    if(signed.error){status.textContent="A foto foi salva. Reabra o painel para visualizar.";return;}
+    showAvatar(signed.data.signedUrl);
+    form.reset();
+    status.textContent="Foto de perfil salva.";
   });
 
   submit("#profile", async (form) => {
@@ -436,7 +615,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
 <main class="shell">
 <p id="status" role="status" aria-live="polite">Verificando a sessão…</p>
 <section id="auth" class="auth-card" hidden>
-  <div class="intro"><div class="intro-portrait" role="img" aria-label="Retrato da IVI"></div><p class="eyebrow">Para consultoras independentes</p><h1>Sua mentora<br>em cada passo.</h1><p>Planeje suas metas, prepare suas conversas e organize o próximo passo com a IVI.</p></div>
+  <div class="intro"><div class="intro-portrait" role="img" aria-label="Retrato da IVI"></div><p class="eyebrow">Para consultoras independentes</p><h1>Sua melhor amiga<br>virtual.</h1><p>Chega mais. Aqui você pode falar do seu dia, trocar ideias e transformar seus planos em algo possível.</p></div>
   <div class="auth-form"><h2>Entrar na IVI</h2>
     <form id="credentials" class="grid-form">
       <label>E-mail <input name="email" type="email" autocomplete="email" required></label>
@@ -453,15 +632,29 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
   <aside class="sidebar" aria-label="Conta e acesso">
     <div><p class="eyebrow">Minha conta</p><h2 id="greeting">Olá!</h2><p id="email"></p></div>
     <p id="ivi-access-status" class="access" role="status"></p>
+    <div id="avatar-control" class="avatar-control" hidden><img class="profile-avatar" id="profile-avatar" alt="Sua foto" hidden><form id="avatar-form"><label>Foto de perfil <input name="avatar" type="file" accept="image/jpeg,image/png,image/webp" required></label><button type="submit" class="secondary">Salvar foto</button></form></div>
     <details><summary>Editar perfil</summary><form id="profile" class="grid-form"><label>Seu nome <input name="displayName" maxlength="100" autocomplete="name" required></label><button>Salvar perfil</button></form></details>
     <div class="account-row"><a id="admin-library" href="/biblioteca/" hidden>Biblioteca</a><button id="logout" class="secondary">Sair</button></div>
   </aside>
-  <section class="chat" aria-labelledby="ivi-history-title">
-    <header class="chat-head"><span class="portrait-avatar" aria-hidden="true"></span><div><h1 id="ivi-history-title">Conversa com a IVI</h1><p>Sua mentora virtual</p></div></header>
+  <section id="dashboard" class="dashboard" hidden aria-label="Meu painel">
+    <div class="dashboard-hero"><h1 id="dashboard-heading">Que bom te ver!</h1><p>Veja como você tem usado a IVI e volte para a conversa quando quiser.</p><a id="open-chat" class="action-link" href="/piloto/?chat=1">Conversar com a IVI</a></div>
+    <div class="dashboard-metrics">
+      <article><p>Interações registradas</p><strong id="usage-total">—</strong></article>
+      <article><p>Nos últimos 30 dias</p><strong id="usage-month">—</strong></article>
+      <article><p>Seu acesso</p><strong id="usage-plan">—</strong></article>
+    </div>
+  </section>
+  <section id="chat-panel" class="chat" aria-labelledby="ivi-history-title" hidden>
+    <header class="chat-head"><span class="portrait-avatar" aria-hidden="true"></span><div><h1 id="ivi-history-title">Conversa com a IVI</h1><p>Sua amiga virtual</p></div><a class="back-to-panel" href="/piloto/">Meu painel</a></header>
     <div class="chat-feed" id="ivi-history" role="log" aria-label="Histórico da conversa"></div>
     <form id="ivi-message" class="composer" hidden>
-      <label>Mensagem <textarea name="question" rows="1" maxlength="4000" placeholder="O que vamos organizar hoje?" required></textarea></label>
-      <div class="composer-actions"><button type="submit" value="image" class="secondary">Criar imagem</button><button type="submit" value="text">Enviar</button></div>
+      <label>Mensagem <textarea name="question" rows="1" maxlength="4000" placeholder="Me conta como posso te ajudar…"></textarea></label>
+      <div class="composer-toolbar">
+        <label class="file-control">Anexar<input id="chat-file" type="file" accept=".pdf,.txt,.md,.jpg,.jpeg,.png,.webp,.mp3,.m4a,.wav,.webm,.ogg"></label>
+        <button type="button" class="secondary" id="record-voice">Gravar áudio</button>
+        <button type="submit" value="image" class="secondary">Criar imagem</button><button type="submit" value="text">Enviar</button>
+      </div>
+      <div id="attachment-note" hidden><span id="attachment-name"></span><button id="remove-attachment" type="button" class="secondary">Remover</button></div>
     </form>
   </section>
 </section>
