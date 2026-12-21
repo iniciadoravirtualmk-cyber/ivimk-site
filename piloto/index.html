@@ -75,7 +75,7 @@ details form{margin-top:12px}
 
 .turn-tools,.composer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.turn-tools button{font-size:.8rem;padding:5px 9px}.turn-image{display:block;width:min(100%,440px);height:auto;border-radius:14px}.composer-actions{justify-content:flex-end}
 
-@media(max-width:760px),(pointer:coarse) and (max-width:1024px){
+@media(max-width:900px),(pointer:coarse) and (max-width:1024px){
   html:has(#account:not([hidden]):not(.portal-dashboard)){overflow:hidden}
   body:has(#account:not([hidden]):not(.portal-dashboard)){position:fixed;top:var(--ivi-visible-top,0px);left:0;right:0;width:100%;height:var(--ivi-visible-height,100dvh);overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
   body:has(#account:not([hidden]):not(.portal-dashboard)) .top{height:52px}
@@ -129,7 +129,7 @@ details form{margin-top:12px}
 .file-control:focus-within{outline:2px solid #286071;border-radius:6px}
 #attachment-note{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:#fff1f7;border-radius:7px;font-size:.8rem;gap:8px;overflow-wrap:anywhere}
 #attachment-note button{padding:3px 8px;font-size:.78rem;min-height:30px}
-@media(max-width:760px),(pointer:coarse) and (max-width:1024px){
+@media(max-width:900px),(pointer:coarse) and (max-width:1024px){
   #account.portal-dashboard{display:flex;flex-direction:column;gap:14px;overflow:visible}
   .portal-dashboard .sidebar{border:1px solid var(--line);border-radius:14px;width:100%;display:grid;padding:12px;grid-template-columns:1fr}
   .portal-dashboard .sidebar>*{grid-column:1;grid-row:auto}.portal-dashboard .sidebar h2,.portal-dashboard #email{display:block}
@@ -151,7 +151,8 @@ body{background:radial-gradient(circle at 9% 78%,#f8deea 0,transparent 25%),radi
 .metric-filter{margin:10px 0;display:grid;grid-template-columns:1fr 1fr;gap:6px}.metric-filter label{font-size:.76rem;min-width:0}.metric-filter input{font-size:.78rem;padding:5px}.metric-filter button{grid-column:1/-1;font-size:.78rem;padding:5px}
 .mini-metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px}.mini-metrics>div{padding:9px 6px;background:var(--blush);border-radius:9px;color:#6e2848}.mini-metrics span{font-size:.73rem;display:block}.mini-metrics strong{font-size:1.35rem;display:block;line-height:1.15}
 .sidebar{max-height:calc(100dvh - 105px);overflow:auto;overscroll-behavior:contain}
-@media(max-width:760px),(pointer:coarse) and (max-width:1024px){.brand-portrait{width:34px;height:34px}.brand-full{font-size:.67rem}.top>a:last-child{font-size:.74rem}.sidebar{max-height:34dvh}.sidebar .sidebar-extra{grid-column:1/-1;grid-row:auto;padding-top:5px;max-height:145px;overflow:auto}.sidebar .sidebar-extra summary{font-size:.83rem}.portal-dashboard .sidebar{max-height:none}.portal-dashboard .sidebar-extra{max-height:none}}
+@media(max-width:900px),(pointer:coarse) and (max-width:1024px){.brand-portrait{width:34px;height:34px}.brand-full{font-size:.67rem}.top>a:last-child{font-size:.74rem}.sidebar{max-height:34dvh}.sidebar .sidebar-extra{grid-column:1/-1;grid-row:auto;padding-top:5px;max-height:145px;overflow:auto}.sidebar .sidebar-extra summary{font-size:.83rem}.portal-dashboard .sidebar{max-height:none}.portal-dashboard .sidebar-extra{max-height:none}}
+@media(min-width:901px) and (pointer:fine){.workspace:not(.portal-dashboard){align-items:start}.chat{min-height:min(620px,calc(100dvh - 120px))}}
 </style>
 <script type="module">
 export const supabaseUrl = "https://hiambwtvpaimwfdprvcx.supabase.co";
@@ -251,7 +252,7 @@ async function start() {
   const fileTypes = {pdf:"application/pdf",txt:"text/plain",md:"text/markdown",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",webm:"audio/webm",ogg:"audio/ogg"};
 
   document.querySelector("#open-chat").addEventListener("click", event => {
-    if (matchMedia("(max-width:760px), (pointer:coarse)").matches || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (matchMedia("(max-width:900px), (pointer:coarse)").matches || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const popup = window.open(event.currentTarget.href,"ivi-chat","popup,width=850,height=850");
     if (popup) { event.preventDefault(); popup.opener = null; popup.focus(); }
   });
@@ -346,7 +347,7 @@ async function start() {
   }
   usageEnd.value=dateInBrazil(new Date());
   usageStart.value=dateInBrazil(new Date(Date.now()-29*86400000));
-  if(matchMedia("(max-width:760px), (pointer:coarse) and (max-width:1024px)").matches){
+  if(matchMedia("(max-width:900px), (pointer:coarse) and (max-width:1024px)").matches){
     document.querySelector("#conversation-manager").open=false;
     document.querySelector("#sidebar-metrics").open=false;
   }
