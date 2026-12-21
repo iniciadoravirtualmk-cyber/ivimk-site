@@ -140,6 +140,7 @@ details form{margin-top:12px}
   .chat-head .back-to-panel{font-size:.75rem}
 }
 .auth-notice{margin:0;color:var(--berry);font-size:.89rem}.auth-notice:empty{display:none}
+#chat-operation{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:22px;color:var(--berry);font-size:.82rem}#chat-operation:not(.working){color:var(--muted)}#chat-operation-time{margin-left:auto;font-variant-numeric:tabular-nums}.activity-spinner{display:none;width:13px;height:13px;border:2px solid #e4bdd0;border-top-color:var(--berry);border-radius:50%}.working .activity-spinner{display:inline-block;animation:ivi-spin .75s linear infinite}@keyframes ivi-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.working .activity-spinner{animation:none}}
 </style>
 <script type="module">
 export const supabaseUrl = "https://hiambwtvpaimwfdprvcx.supabase.co";
@@ -190,6 +191,35 @@ async function start() {
   let firstAccess = invited;
   let pendingMessage;
   const messageForm = document.querySelector("#ivi-message");
+  const sendButton = messageForm.querySelector('button[value="text"]');
+  const activity = document.querySelector("#chat-operation");
+  const activityText = document.querySelector("#chat-operation-text");
+  const activityTime = document.querySelector("#chat-operation-time");
+  let sending = false;
+  let activityTimer;
+  let sendStarted;
+  function startActivity(label) {
+    activity.hidden = false;
+    activity.classList.add("working");
+    activityText.textContent = label;
+    sendStarted = Date.now();
+    activityTime.textContent = "";
+    activityTimer = setInterval(() => {
+      activityTime.textContent = Math.floor((Date.now()-sendStarted)/1000)+" s";
+    },1000);
+  }
+  function endActivity(label) {
+    clearInterval(activityTimer);
+    activity.classList.remove("working");
+    activityText.textContent = label;
+    activityTime.textContent = "";
+  }
+  messageForm.elements.question.addEventListener("keydown",event=>{
+    if(event.key!=="Enter" || event.shiftKey || event.isComposing || event.keyCode===229 ||
+       !matchMedia("(pointer:fine)").matches) return;
+    event.preventDefault();
+    if(!sending && !sendButton.disabled) messageForm.requestSubmit(sendButton);
+  });
   const chatView = new URLSearchParams(location.search).get("chat") === "1";
   const dashboard = document.querySelector("#dashboard");
   const chatPanel = document.querySelector("#chat-panel");
@@ -482,14 +512,23 @@ async function start() {
     document.querySelector(id).addEventListener("submit", async (event) => {
       event.preventDefault();
       const form = event.currentTarget;
+      if (id === "#ivi-message" && sending) return;
       const buttons = [...form.querySelectorAll("button")];
       buttons.forEach((button) => { button.disabled = true; });
       status.textContent = "";
       try {
+        if(id === "#ivi-message") {
+          sending=true;
+          startActivity(event.submitter?.value==="image" ? "IVI está preparando a imagem…" : "IVI está preparando sua resposta…");
+        }
         await handler(form, event.submitter?.value);
       } catch {
         status.textContent = "Não foi possível completar a operação. Tente novamente.";
       } finally {
+        if(id === "#ivi-message") {
+          sending=false;
+          if(activity.classList.contains("working")) { endActivity("Pronta para a próxima mensagem."); }
+        }
         buttons.forEach((button) => { button.disabled = false; });
       }
     });
@@ -598,6 +637,7 @@ async function start() {
       const data=await streamChat(pendingMessage, delta=>{
         if(owner!==userId)return;
         const nearEnd=feed.scrollHeight-feed.scrollTop-feed.clientHeight<100;
+        if(!partial) activityText.textContent="IVI está escrevendo…";
         partial+=delta;
         turn.querySelector(".turn-answer").textContent=partial;
         if(nearEnd) feed.scrollTop=feed.scrollHeight;
@@ -606,10 +646,12 @@ async function start() {
       if (data.error || typeof data?.answer !== "string") {
         if (data.error === "refunded" || data.error === "invalid_attachment") pendingMessage = undefined;
         turn.querySelector(".turn-answer").textContent = "Não consegui responder agora. Sua mensagem ficou no campo para você tentar de novo.";
+        endActivity("Resposta interrompida. Você pode tentar novamente.");
         return;
       }
       pendingMessage = undefined;
       renderAnswer(turn.querySelector(".turn-answer"), data.answer);
+      endActivity(data.image_path ? "Imagem concluída." : "Resposta concluída.");
       addTurnTools(turn, data.answer, data.image_path);
       if (data.question && data.question !== question) turn.querySelector(".turn-question").textContent = data.question;
       if (form.elements.question.value.trim() === typed) form.elements.question.value = "";
@@ -624,7 +666,7 @@ async function start() {
       const replyOffset = turn.querySelector(".turn-author").getBoundingClientRect().top - feed.getBoundingClientRect().top;
       if (replyOffset > feed.clientHeight - 40) feed.scrollTop += replyOffset - 24;
     } catch {
-      if (owner === userId) turn.querySelector(".turn-answer").textContent = "A conexão falhou. Tente enviar de novo.";
+      if (owner === userId) { turn.querySelector(".turn-answer").textContent = "A conexão falhou. Tente enviar de novo."; endActivity("Conexão interrompida."); }
     } finally {
       turn.classList.remove("turn-pending");
     }
@@ -736,6 +778,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
         <button type="button" class="secondary" id="record-voice">Gravar áudio</button>
         <button type="submit" value="image" class="secondary">Criar imagem</button><button type="submit" value="text">Enviar</button>
       </div>
+      <div id="chat-operation" hidden><span class="activity-spinner" aria-hidden="true"></span><span id="chat-operation-text" role="status" aria-live="polite"></span><span id="chat-operation-time" aria-hidden="true"></span></div>
       <div id="attachment-note" hidden><span id="attachment-name"></span><button id="remove-attachment" type="button" class="secondary">Remover</button></div>
     </form>
   </section>
