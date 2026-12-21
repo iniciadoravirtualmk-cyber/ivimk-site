@@ -617,10 +617,13 @@ async function start() {
     const typed = form.elements.question.value.trim();
     const file = attachment;
     if ((!typed && !file) || !userId || recorder?.state==="recording") return;
-    const question = typed || (file.type.startsWith("audio/") ? "Mensagem de voz" : "Me ajude com o arquivo anexado.");
-    const owner = userId;
     const mode = action === "image" ? "image" : "text";
-    if (file && mode === "image") { status.textContent="Use Enviar para a IVI ler seu anexo."; return; }
+    const question = typed || (mode==="image" ? "Use a imagem anexada para criar a arte que combinamos." : file.type.startsWith("audio/") ? "Mensagem de voz" : "Me ajude com o arquivo anexado.");
+    const owner = userId;
+    if (file && mode === "image" && !fileTypes[file.name.split(".").pop()?.toLowerCase()]?.startsWith("image/")) {
+      endActivity("Para criar uma arte com referência, anexe uma foto JPG, PNG ou WebP.");
+      return;
+    }
     if (pendingMessage?.question !== question || pendingMessage.mode !== mode) {
       const media = file ? await attachmentData(file) : undefined;
       if(owner!==userId) return;
@@ -772,7 +775,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
     <header class="chat-head"><span class="portrait-avatar" aria-hidden="true"></span><div><h1 id="ivi-history-title">Conversa com a IVI</h1><p>Sua amiga virtual</p></div><a class="back-to-panel" href="/piloto/">Meu painel</a></header>
     <div class="chat-feed" id="ivi-history" role="log" aria-label="Histórico da conversa"></div>
     <form id="ivi-message" class="composer" hidden>
-      <label>Mensagem <textarea name="question" rows="1" maxlength="4000" placeholder="Me conta como posso te ajudar…"></textarea></label>
+      <label>Mensagem <textarea name="question" rows="1" maxlength="4000" placeholder="Me conta como posso te ajudar…" title="Enter para enviar, Shift+Enter para nova linha"></textarea></label>
       <div class="composer-toolbar">
         <button type="button" id="attach-file" class="secondary">Anexar</button><input id="chat-file" type="file" accept=".pdf,.txt,.md,.jpg,.jpeg,.png,.webp,.mp3,.m4a,.wav,.webm,.ogg" hidden>
         <button type="button" class="secondary" id="record-voice">Gravar áudio</button>
