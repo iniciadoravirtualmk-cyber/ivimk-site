@@ -141,6 +141,17 @@ details form{margin-top:12px}
 }
 .auth-notice{margin:0;color:var(--berry);font-size:.89rem}.auth-notice:empty{display:none}
 #chat-operation{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:22px;color:var(--berry);font-size:.82rem}#chat-operation:not(.working){color:var(--muted)}#chat-operation-time{margin-left:auto;font-variant-numeric:tabular-nums}.activity-spinner{display:none;width:13px;height:13px;border:2px solid #e4bdd0;border-top-color:var(--berry);border-radius:50%}.working .activity-spinner{display:inline-block;animation:ivi-spin .75s linear infinite}@keyframes ivi-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.working .activity-spinner{animation:none}}
+
+.brand-portrait{width:44px;height:44px;border-radius:50%;background:var(--ivi-portrait) center 30%/cover no-repeat;flex:none;border:2px solid #f2cbde}
+.brand{letter-spacing:0}.brand strong{display:block;color:var(--berry);line-height:1.2}.brand-full{display:block;font-size:.76rem;color:#6d3450;font-weight:500;white-space:nowrap}
+body{background:radial-gradient(circle at 9% 78%,#f8deea 0,transparent 25%),radial-gradient(circle at 92% 10%,#fae2ee 0,transparent 31%),var(--paper)}
+.sidebar-extra{border-top:1px solid var(--line);padding-top:12px;min-width:0}.sidebar-extra summary{font-size:.94rem}
+.conversation-tools{display:grid;gap:10px;margin-top:12px}.conversation-tools>button{font-size:.86rem;padding:7px}.conversation-tools input,.conversation-tools select,.metric-filter input{width:100%;min-width:0;font:inherit;border:1px solid #cdbcc6;border-radius:7px;padding:7px;background:white;color:var(--ink)}
+.conversation-actions{display:flex;gap:6px;flex-wrap:wrap}.conversation-actions button{font-size:.76rem;padding:5px 8px}.conversation-tools p,.sidebar-extra p{font-size:.8rem;margin:0;color:var(--muted)}
+.metric-filter{margin:10px 0;display:grid;grid-template-columns:1fr 1fr;gap:6px}.metric-filter label{font-size:.76rem;min-width:0}.metric-filter input{font-size:.78rem;padding:5px}.metric-filter button{grid-column:1/-1;font-size:.78rem;padding:5px}
+.mini-metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px}.mini-metrics>div{padding:9px 6px;background:var(--blush);border-radius:9px;color:#6e2848}.mini-metrics span{font-size:.73rem;display:block}.mini-metrics strong{font-size:1.35rem;display:block;line-height:1.15}
+.sidebar{max-height:calc(100dvh - 105px);overflow:auto;overscroll-behavior:contain}
+@media(max-width:760px),(pointer:coarse) and (max-width:1024px){.brand-portrait{width:34px;height:34px}.brand-full{font-size:.67rem}.top>a:last-child{font-size:.74rem}.sidebar{max-height:34dvh}.sidebar .sidebar-extra{grid-column:1/-1;grid-row:auto;padding-top:5px;max-height:145px;overflow:auto}.sidebar .sidebar-extra summary{font-size:.83rem}.portal-dashboard .sidebar{max-height:none}.portal-dashboard .sidebar-extra{max-height:none}}
 </style>
 <script type="module">
 export const supabaseUrl = "https://hiambwtvpaimwfdprvcx.supabase.co";
@@ -224,6 +235,11 @@ async function start() {
   const dashboard = document.querySelector("#dashboard");
   const chatPanel = document.querySelector("#chat-panel");
   const avatarControl = document.querySelector("#avatar-control");
+  let activeConversation;
+  let conversationList=[];
+  let conversationGeneration=0;
+  let chatAllowed=false;
+  let metricsGeneration=0;
   let avatarUrl;
   let attachment;
   let recorder;
@@ -317,8 +333,142 @@ async function start() {
     else photo.removeAttribute("src");
   }
 
+  const chatSelect=document.querySelector("#conversation-list");
+  const nameField=document.querySelector("#conversation-name");
+  const pinButton=document.querySelector("#pin-conversation");
+  const conversationNotice=document.querySelector("#conversation-notice");
+  const metricNotice=document.querySelector("#metric-notice");
+  const usageStart=document.querySelector("#usage-start");
+  const usageEnd=document.querySelector("#usage-end");
+
+  function dateInBrazil(date) {
+    return new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+  }
+  usageEnd.value=dateInBrazil(new Date());
+  usageStart.value=dateInBrazil(new Date(Date.now()-29*86400000));
+  if(matchMedia("(max-width:760px), (pointer:coarse) and (max-width:1024px)").matches){
+    document.querySelector("#conversation-manager").open=false;
+    document.querySelector("#sidebar-metrics").open=false;
+  }
+
+  async function refreshUsage() {
+    const request=++metricsGeneration;
+    const owner=userId;
+    if(!owner)return;
+    const start=usageStart.value,end=usageEnd.value;
+    if(!start||!end||start>end){metricNotice.textContent="Escolha um período válido.";return;}
+    const endExclusive=new Date(Date.parse(end+"T00:00:00-03:00")+86400000).toISOString();
+    const startInclusive=new Date(start+"T00:00:00-03:00").toISOString();
+    metricNotice.textContent="Consultando…";
+    const query=()=>supabase.from("ivi_chat_turns").select("request_id",{head:true,count:"exact"})
+      .eq("user_id",owner).gte("created_at",startInclusive).lt("created_at",endExclusive);
+    const [turns,images]=await Promise.all([query(),query().not("image_path","is",null)]);
+    if(owner!==userId || request!==metricsGeneration)return;
+    if(turns.error||images.error){metricNotice.textContent="Não foi possível consultar o período.";return;}
+    document.querySelector("#period-interactions").textContent=turns.count??0;
+    document.querySelector("#period-images").textContent=images.count??0;
+    metricNotice.textContent="";
+  }
+  document.querySelector("#usage-filter").addEventListener("submit",event=>{event.preventDefault();void refreshUsage();});
+
+  function renderConversations() {
+    chatSelect.replaceChildren();
+    for(const row of conversationList){
+      const option=document.createElement("option");
+      option.value=row.id;
+      option.textContent=(row.pinned?"📌 ":"")+row.title;
+      chatSelect.append(option);
+    }
+    if(activeConversation)chatSelect.value=activeConversation;
+    const current=conversationList.find(row=>row.id===activeConversation);
+    nameField.value=current?.title??"";
+    pinButton.textContent=current?.pinned?"Desafixar":"Fixar";
+    pinButton.setAttribute("aria-pressed",String(Boolean(current?.pinned)));
+    document.querySelector("#active-chat-title").textContent=current?.title??"Sua amiga virtual";
+    document.querySelector("#open-chat").href="/piloto/?chat=1"+(activeConversation?"&conversa="+encodeURIComponent(activeConversation):"");
+  }
+
+  async function listConversations() {
+    const owner=userId;
+    const result=await supabase.from("ivi_conversations").select("id,title,pinned,updated_at,legacy").eq("user_id",owner).order("pinned",{ascending:false}).order("updated_at",{ascending:false});
+    if(owner!==userId)return false;
+    if(result.error){conversationNotice.textContent="Não consegui carregar suas conversas.";return false;}
+    conversationList=result.data??[];
+    return true;
+  }
+
+  async function createConversation() {
+    if(sending||!userId)return;
+    const owner=userId;
+    const result=await supabase.from("ivi_conversations").insert({title:"Nova conversa"}).select("id,title,pinned,updated_at,legacy").single();
+    if(owner!==userId)return;
+    if(result.error){conversationNotice.textContent="Não consegui criar a conversa.";return;}
+    conversationList.unshift(result.data);
+    await openConversation(result.data.id);
+    nameField.focus();
+    nameField.select();
+  }
+
+  async function openConversation(id) {
+    if(sending||!userId||!conversationList.some(row=>row.id===id))return;
+    const request=++conversationGeneration;
+    const owner=userId;
+    activeConversation=id;
+    pendingMessage=undefined;
+    selectAttachment(undefined);
+    messageForm.elements.question.value="";
+    renderConversations();
+    if(!chatView)return;
+    window.history.replaceState(null,"","/piloto/?chat=1&conversa="+encodeURIComponent(id));
+    const feed=document.querySelector("#ivi-history");
+    feed.textContent="Carregando sua conversa…";
+    messageForm.hidden=true;
+    const result=await supabase.from("ivi_chat_turns").select("question,answer,image_path")
+      .eq("user_id",owner).eq("conversation_id",id).order("created_at",{ascending:false}).limit(50);
+    if(owner!==userId||request!==conversationGeneration)return;
+    feed.replaceChildren();
+    if(result.error){
+      const message=document.createElement("p");message.textContent="Não consegui carregar o histórico desta conversa.";feed.append(message);return;
+    }
+    if(!result.data?.length){
+      const empty=document.createElement("p");empty.id="empty-chat";empty.textContent="Oi, meu amor… chega mais. Me conta como posso te ajudar hoje. 💗";feed.append(empty);
+    }
+    for(const turn of [...(result.data??[])].reverse()){
+      const entry=renderTurn(turn.question,turn.answer);
+      feed.append(entry);addTurnTools(entry,turn.answer,turn.image_path);
+    }
+    feed.scrollTop=feed.scrollHeight;
+    messageForm.hidden=!chatAllowed;
+  }
+
+  document.querySelector("#new-conversation").addEventListener("click",()=>void createConversation());
+  chatSelect.addEventListener("change",()=>{if(sending){chatSelect.value=activeConversation;return;}void openConversation(chatSelect.value);});
+  document.querySelector("#rename-conversation").addEventListener("submit",async event=>{
+    event.preventDefault();
+    if(sending||!activeConversation)return;
+    const owner=userId,id=activeConversation,title=nameField.value.trim();
+    if(!title)return;
+    const result=await supabase.from("ivi_conversations").update({title}).eq("id",id).eq("user_id",owner);
+    if(owner!==userId)return;
+    if(result.error){conversationNotice.textContent="Não consegui salvar o nome.";return;}
+    conversationNotice.textContent="Nome salvo.";
+    await listConversations();renderConversations();
+  });
+  pinButton.addEventListener("click",async()=>{
+    if(sending||!activeConversation)return;
+    const owner=userId,id=activeConversation,row=conversationList.find(c=>c.id===id);
+    if(!row)return;
+    pinButton.disabled=true;
+    try{
+      const result=await supabase.from("ivi_conversations").update({pinned:!row.pinned}).eq("id",id).eq("user_id",owner);
+      if(owner!==userId)return;
+      if(result.error){conversationNotice.textContent="Não consegui atualizar a conversa.";return;}
+      await listConversations();renderConversations();
+    }finally{pinButton.disabled=false;}
+  });
+
   async function showSession(session) {
-    if (userId !== session?.user.id) { selectAttachment(undefined); showAvatar(undefined); }
+    if (userId !== session?.user.id) { selectAttachment(undefined); showAvatar(undefined); activeConversation=undefined; conversationList=[]; }
     userId = session?.user.id;
     messageForm.hidden = true;
     auth.hidden = Boolean(userId);
@@ -359,8 +509,7 @@ async function start() {
       supabase.functions.invoke("ivi-access", {
         headers: { Authorization: "Bearer " + session.access_token }
       }),
-      supabase.from("ivi_chat_turns").select("question, answer, image_path", {count:"exact",head:!chatView})
-        .order("created_at", { ascending: false }).limit(20),
+      supabase.from("ivi_chat_turns").select("request_id", {count:"exact",head:true}).eq("user_id",owner),
       supabase.storage.from("ivi-avatars").createSignedUrl(owner+"/avatar",3600),
       chatView ? Promise.resolve(null) : supabase.from("ivi_chat_turns").select("*",{count:"exact",head:true}).gte("created_at",since)
     ]);
@@ -377,21 +526,16 @@ async function start() {
     document.querySelector("#usage-total").textContent = turns.count ?? "—";
     document.querySelector("#usage-month").textContent = month?.count ?? "—";
     document.querySelector("#usage-plan").textContent = ({subscription:"Assinatura",trial:"Teste",trial_exhausted:"Teste encerrado",no_access:"Sem acesso"})[access.data?.access_kind] ?? "—";
-    if (!chatView) return;
-    messageForm.hidden = !["subscription", "trial"].includes(access.data?.access_kind);
-    if (turns.error || turns.data?.length === 0) {
-      const empty = document.createElement("p");
-      empty.id = "empty-chat";
-      empty.textContent = turns.error ? "Não foi possível carregar seu histórico." : "Oi, meu amor… chega mais. Me conta como você está chegando hoje. Tô aqui pra você. 💗";
-      history.append(empty);
-    }
-    for (const turn of [...(turns.data ?? [])].reverse()) {
-      const entry = renderTurn(turn.question, turn.answer);
-      history.append(entry);
-      addTurnTools(entry, turn.answer, turn.image_path);
-
-    }
-    history.scrollTop = history.scrollHeight;
+    chatAllowed=["subscription","trial"].includes(access.data?.access_kind);
+    if(!await listConversations())return;
+    if(owner!==userId)return;
+    const requested=new URLSearchParams(location.search).get("conversa");
+    if(conversationList.length) {
+      const fallback=conversationList.find(row=>row.id===requested)??conversationList[0];
+      await openConversation(fallback.id);
+    } else if(chatAllowed) await createConversation();
+    else { renderConversations(); }
+    void refreshUsage();
 
   }
 
@@ -519,6 +663,8 @@ async function start() {
       try {
         if(id === "#ivi-message") {
           sending=true;
+          chatSelect.disabled=true;
+          document.querySelector("#new-conversation").disabled=true;
           startActivity(event.submitter?.value==="image" ? "IVI está preparando a imagem…" : "IVI está preparando sua resposta…");
         }
         await handler(form, event.submitter?.value);
@@ -527,6 +673,8 @@ async function start() {
       } finally {
         if(id === "#ivi-message") {
           sending=false;
+          chatSelect.disabled=false;
+          document.querySelector("#new-conversation").disabled=false;
           if(activity.classList.contains("working")) { endActivity("Pronta para a próxima mensagem."); }
         }
         buttons.forEach((button) => { button.disabled = false; });
@@ -616,7 +764,7 @@ async function start() {
   submit("#ivi-message", async (form, action) => {
     const typed = form.elements.question.value.trim();
     const file = attachment;
-    if ((!typed && !file) || !userId || recorder?.state==="recording") return;
+    if ((!typed && !file) || !userId || !activeConversation || recorder?.state==="recording") return;
     const mode = action === "image" ? "image" : "text";
     const question = typed || (mode==="image" ? "Use a imagem anexada para criar a arte que combinamos." : file.type.startsWith("audio/") ? "Mensagem de voz" : "Me ajude com o arquivo anexado.");
     const owner = userId;
@@ -627,7 +775,7 @@ async function start() {
     if (pendingMessage?.question !== question || pendingMessage.mode !== mode) {
       const media = file ? await attachmentData(file) : undefined;
       if(owner!==userId) return;
-      pendingMessage = { question, mode, request_id: crypto.randomUUID(), attachment:media };
+      pendingMessage = { question, mode, conversation_id:activeConversation, request_id: crypto.randomUUID(), attachment:media };
     }
     const feed = document.querySelector("#ivi-history");
     const turn = renderTurn(question, mode === "image" ? "Preparando sua imagem… Isso pode levar um pouco mais." : "Pensando…");
@@ -665,7 +813,10 @@ async function start() {
         const remaining = Math.max(0, Number(trial[1]) - 1);
         balance.textContent = remaining ? "Interações restantes: " + remaining : "As interações do seu teste terminaram.";
         form.hidden = remaining === 0;
+        chatAllowed = remaining > 0;
       }
+      void refreshUsage();
+      void listConversations().then(ok=>{if(ok)renderConversations();});
       const replyOffset = turn.querySelector(".turn-author").getBoundingClientRect().top - feed.getBoundingClientRect().top;
       if (replyOffset > feed.clientHeight - 40) feed.scrollTop += replyOffset - 24;
     } catch {
@@ -737,7 +888,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
 </script>
 </head>
 <body>
-<header class="top"><a class="brand" href="/"><span class="monogram" aria-hidden="true">i</span> IVI MK</a><a href="/">Página inicial</a></header>
+<header class="top"><a class="brand" href="/nova/"><span class="brand-portrait" aria-hidden="true"></span><span><strong>IVI MK</strong><span class="brand-full">Iniciadora Virtual MK</span></span></a><a href="/">Página inicial</a></header>
 <main class="shell">
 <p id="status" role="status" aria-live="polite">Verificando a sessão…</p>
 <section id="auth" class="auth-card" hidden>
@@ -761,7 +912,20 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
     <p id="ivi-access-status" class="access" role="status"></p>
     <div id="avatar-control" class="avatar-control" hidden><img class="profile-avatar" id="profile-avatar" alt="Sua foto" hidden><form id="avatar-form"><label>Foto de perfil <input name="avatar" type="file" accept="image/jpeg,image/png,image/webp" required></label><button type="submit" class="secondary">Salvar foto</button></form></div>
     <details><summary>Editar perfil</summary><form id="profile" class="grid-form"><label>Seu nome <input name="displayName" maxlength="100" autocomplete="name" required></label><button>Salvar perfil</button></form></details>
-    <div class="account-row"><a id="admin-library" href="/biblioteca/" hidden>Biblioteca</a><button id="logout" class="secondary">Sair</button></div>
+    <div class="account-row"><a href="/suporte/">Suporte</a><a id="admin-library" href="/biblioteca/" hidden>Biblioteca</a><button id="logout" class="secondary">Sair</button></div>
+    <details id="conversation-manager" class="sidebar-extra" open><summary>Minhas conversas</summary>
+      <div class="conversation-tools">
+        <button type="button" id="new-conversation">＋ Nova conversa</button>
+        <label>Conversas<select id="conversation-list" aria-label="Escolher conversa"></select></label>
+        <form id="rename-conversation" class="grid-form"><label>Nome da conversa<input id="conversation-name" maxlength="100" required autocomplete="off"></label><div class="conversation-actions"><button class="secondary" type="submit">Salvar nome</button><button class="secondary" id="pin-conversation" type="button" aria-pressed="false">Fixar</button></div></form>
+        <p id="conversation-notice" role="status"></p>
+      </div>
+    </details>
+    <details id="sidebar-metrics" class="sidebar-extra" open><summary>Meu uso</summary>
+      <form id="usage-filter" class="metric-filter"><label>De<input id="usage-start" type="date" required></label><label>Até<input id="usage-end" type="date" required></label><button class="secondary" type="submit">Aplicar período</button></form>
+      <div class="mini-metrics"><div><span>Interações</span><strong id="period-interactions">—</strong></div><div><span>Imagens</span><strong id="period-images">—</strong></div></div>
+      <p id="metric-notice" role="status"></p>
+    </details>
   </aside>
   <section id="dashboard" class="dashboard" hidden aria-label="Meu painel">
     <div class="dashboard-hero"><h1 id="dashboard-heading">Que bom te ver!</h1><p>Veja como você tem usado a IVI e volte para a conversa quando quiser.</p><a id="open-chat" class="action-link" href="/piloto/?chat=1">Conversar com a IVI</a></div>
@@ -772,7 +936,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
     </div>
   </section>
   <section id="chat-panel" class="chat" aria-labelledby="ivi-history-title" hidden>
-    <header class="chat-head"><span class="portrait-avatar" aria-hidden="true"></span><div><h1 id="ivi-history-title">Conversa com a IVI</h1><p>Sua amiga virtual</p></div><a class="back-to-panel" href="/piloto/">Meu painel</a></header>
+    <header class="chat-head"><span class="portrait-avatar" aria-hidden="true"></span><div><h1 id="ivi-history-title">Conversa com a IVI</h1><p id="active-chat-title">Sua amiga virtual</p></div><a class="back-to-panel" href="/piloto/">Meu painel</a></header>
     <div class="chat-feed" id="ivi-history" role="log" aria-label="Histórico da conversa"></div>
     <form id="ivi-message" class="composer" hidden>
       <label>Mensagem <textarea name="question" rows="1" maxlength="4000" placeholder="Me conta como posso te ajudar…" title="Enter para enviar, Shift+Enter para nova linha"></textarea></label>
