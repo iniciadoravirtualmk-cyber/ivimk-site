@@ -200,6 +200,7 @@ async function start() {
   let microphone;
   const maxUpload = 4 * 1024 * 1024;
   const chatFile = document.querySelector("#chat-file");
+  document.querySelector("#attach-file").addEventListener("click", () => chatFile.click());
   const voiceButton = document.querySelector("#record-voice");
   const fileTypes = {pdf:"application/pdf",txt:"text/plain",md:"text/markdown",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",webm:"audio/webm",ogg:"audio/ogg"};
 
@@ -220,7 +221,8 @@ async function start() {
   chatFile.addEventListener("change", () => {
     const file = chatFile.files[0];
     if (!file) return;
-    if (file.size > maxUpload) { status.textContent = "Escolha um arquivo de até 4 MB."; return; }
+    if (file.size > maxUpload) { status.textContent = "O arquivo excede o limite de 4 MB."; chatFile.value=""; return; }
+    if (!fileTypes[file.name.split(".").pop()?.toLowerCase()]) { status.textContent = "Formato de arquivo incompatível."; chatFile.value=""; return; }
     selectAttachment(file);
   });
   document.querySelector("#remove-attachment").addEventListener("click", () => selectAttachment(undefined));
@@ -539,6 +541,39 @@ async function start() {
     status.textContent = "Senha atualizada.";
   });
 
+  async function streamChat(message,onDelta) {
+    const {data:{session}}=await supabase.auth.getSession();
+    if(!session?.access_token) return {error:"unauthorized"};
+    const response=await fetch(supabaseUrl+"/functions/v1/ivi-chat",{
+      method:"POST",headers:{authorization:"Bearer "+session.access_token,apikey:supabasePublishableKey,"content-type":"application/json"},
+      body:JSON.stringify({...message,stream:true})
+    });
+    if(!response.headers.get("content-type")?.includes("application/x-ndjson")){
+      return await response.json();
+    }
+    if(!response.body) throw Error("missing_stream");
+    const reader=response.body.getReader(),decoder=new TextDecoder();
+    let buffer="",result;
+    try {
+      for(;;) {
+        const {done,value}=await reader.read();
+        if(done) break;
+        buffer+=decoder.decode(value,{stream:true});
+        let newline;
+        while((newline=buffer.indexOf("\n"))>=0) {
+          const line=buffer.slice(0,newline);
+          buffer=buffer.slice(newline+1);
+          if(!line.trim()) continue;
+          const event=JSON.parse(line);
+          if(typeof event.delta==="string") onDelta(event.delta);
+          if(event.done || event.error) result=event;
+        }
+      }
+    } finally {reader.releaseLock();}
+    if(!result) throw Error("interrupted_stream");
+    return result;
+  }
+
   submit("#ivi-message", async (form, action) => {
     const typed = form.elements.question.value.trim();
     const file = attachment;
@@ -559,12 +594,17 @@ async function start() {
     feed.append(turn);
     feed.scrollTop = feed.scrollHeight;
     try {
-      const { data, error } = await supabase.functions.invoke("ivi-chat", { body: pendingMessage });
+      let partial="";
+      const data=await streamChat(pendingMessage, delta=>{
+        if(owner!==userId)return;
+        const nearEnd=feed.scrollHeight-feed.scrollTop-feed.clientHeight<100;
+        partial+=delta;
+        turn.querySelector(".turn-answer").textContent=partial;
+        if(nearEnd) feed.scrollTop=feed.scrollHeight;
+      });
       if (owner !== userId) return;
-      if (error || typeof data?.answer !== "string") {
-        const detail = await error?.context?.json?.().catch(() => null);
-        if (owner !== userId) return;
-        if (detail?.error === "refunded") pendingMessage = undefined;
+      if (data.error || typeof data?.answer !== "string") {
+        if (data.error === "refunded" || data.error === "invalid_attachment") pendingMessage = undefined;
         turn.querySelector(".turn-answer").textContent = "Não consegui responder agora. Sua mensagem ficou no campo para você tentar de novo.";
         return;
       }
@@ -692,7 +732,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
     <form id="ivi-message" class="composer" hidden>
       <label>Mensagem <textarea name="question" rows="1" maxlength="4000" placeholder="Me conta como posso te ajudar…"></textarea></label>
       <div class="composer-toolbar">
-        <label class="file-control">Anexar<input id="chat-file" type="file" accept=".pdf,.txt,.md,.jpg,.jpeg,.png,.webp,.mp3,.m4a,.wav,.webm,.ogg"></label>
+        <button type="button" id="attach-file" class="secondary">Anexar</button><input id="chat-file" type="file" accept=".pdf,.txt,.md,.jpg,.jpeg,.png,.webp,.mp3,.m4a,.wav,.webm,.ogg" hidden>
         <button type="button" class="secondary" id="record-voice">Gravar áudio</button>
         <button type="submit" value="image" class="secondary">Criar imagem</button><button type="submit" value="text">Enviar</button>
       </div>
