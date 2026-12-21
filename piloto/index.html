@@ -154,6 +154,24 @@ body{background:radial-gradient(circle at 9% 78%,#f8deea 0,transparent 25%),radi
 @media(max-width:900px),(pointer:coarse) and (max-width:1024px){.brand-portrait{width:34px;height:34px}.brand-full{font-size:.67rem}.top>a:last-child{font-size:.74rem}.sidebar{max-height:34dvh}.sidebar .sidebar-extra{grid-column:1/-1;grid-row:auto;padding-top:5px;max-height:145px;overflow:auto}.sidebar .sidebar-extra summary{font-size:.83rem}.portal-dashboard .sidebar{max-height:none}.portal-dashboard .sidebar-extra{max-height:none}}
 @media(min-width:901px) and (pointer:fine){.workspace:not(.portal-dashboard){align-items:start}.chat{min-height:min(620px,calc(100dvh - 120px))}}
 .beauty-reference{margin:3px 0 0;border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px;overflow:hidden}.beauty-reference>div{display:grid;grid-template-columns:1fr 1fr;gap:5px}.beauty-reference img{display:block;width:100%;height:74px;object-fit:contain;border-radius:8px}.beauty-reference figcaption{font-size:.7rem;text-align:center;margin-top:6px}.beauty-reference a{color:#6d3450;text-decoration:none}@media(max-width:900px),(pointer:coarse) and (max-width:1024px){.beauty-reference{display:none}}
+
+/* Imagens do catálogo público Mary Kay como decoração da área de conversa. */
+.chat-feed{
+  background-color:#fff7fa;
+  background-image:linear-gradient(105deg,rgba(255,247,250,.73) 0%,rgba(255,255,255,.96) 31%,rgba(255,255,255,.96) 67%,rgba(255,247,250,.73) 100%),url("https://marykay.vtexassets.com/arquivos/ids/157627-500-auto?v=638973610688400000&width=500&height=auto&aspect=true"),url("https://marykay.vtexassets.com/arquivos/ids/157208-500-auto?v=639107332004270000&width=500&height=auto&aspect=true");
+  background-size:100% 100%,clamp(160px,29%,310px) auto,clamp(135px,23%,245px) auto;
+  background-position:center,right -18px top 22px,left -20px bottom 18px;
+  background-repeat:no-repeat;
+  background-blend-mode:normal,multiply,multiply;
+}
+.turn-answer{background:#ffffffc7;border-radius:8px;padding:4px 7px}
+.turn-question{background:#f2e1e9}
+.beauty-reference{padding:7px 0;background:transparent;border:0}
+.beauty-reference figcaption{margin:0;text-align:left}
+@media(max-width:900px),(pointer:coarse) and (max-width:1024px){
+  .chat-feed{background-image:linear-gradient(105deg,rgba(255,247,250,.87),rgba(255,255,255,.97) 38%,rgba(255,255,255,.97) 66%,rgba(255,247,250,.87)),url("https://marykay.vtexassets.com/arquivos/ids/157627-500-auto?v=638973610688400000&width=500&height=auto&aspect=true"),url("https://marykay.vtexassets.com/arquivos/ids/157208-500-auto?v=639107332004270000&width=500&height=auto&aspect=true");background-size:100% 100%,145px auto,120px auto;background-position:center,right -24px top 18px,left -20px bottom 12px}
+}
+
 </style>
 <script type="module">
 export const supabaseUrl = "https://hiambwtvpaimwfdprvcx.supabase.co";
@@ -928,7 +946,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
       <div class="mini-metrics"><div><span>Interações</span><strong id="period-interactions">—</strong></div><div><span>Imagens</span><strong id="period-images">—</strong></div></div>
       <p id="metric-notice" role="status"></p>
     </details>
-    <figure class="beauty-reference"><div><img src="https://marykay.vtexassets.com/arquivos/ids/157627-500-auto?v=638973610688400000&amp;width=500&amp;height=auto&amp;aspect=true" loading="lazy" referrerpolicy="no-referrer" alt="Paleta de sombras Outer Glow"><img src="https://marykay.vtexassets.com/arquivos/ids/157208-500-auto?v=639107332004270000&amp;width=500&amp;height=auto&amp;aspect=true" loading="lazy" referrerpolicy="no-referrer" alt="Blush Chromafusion"></div><figcaption><a href="https://loja.marykay.com.br/maquiagem" target="_blank" rel="noopener noreferrer">Inspiração de beleza · Mary Kay</a></figcaption></figure>
+    <figure class="beauty-reference"><figcaption><a href="https://loja.marykay.com.br/maquiagem" target="_blank" rel="noopener noreferrer">Inspiração de beleza · Mary Kay</a></figcaption></figure>
   </aside>
   <section id="dashboard" class="dashboard" hidden aria-label="Meu painel">
     <div class="dashboard-hero"><h1 id="dashboard-heading">Que bom te ver!</h1><p>Veja como você tem usado a IVI e volte para a conversa quando quiser.</p><a id="open-chat" class="action-link" href="/piloto/?chat=1">Conversar com a IVI</a></div>
