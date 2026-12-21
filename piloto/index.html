@@ -172,6 +172,21 @@ body{background:radial-gradient(circle at 9% 78%,#f8deea 0,transparent 25%),radi
   .chat-feed{background-image:linear-gradient(105deg,rgba(255,247,250,.87),rgba(255,255,255,.97) 38%,rgba(255,255,255,.97) 66%,rgba(255,247,250,.87)),url("https://marykay.vtexassets.com/arquivos/ids/157627-500-auto?v=638973610688400000&width=500&height=auto&aspect=true"),url("https://marykay.vtexassets.com/arquivos/ids/157208-500-auto?v=639107332004270000&width=500&height=auto&aspect=true");background-size:100% 100%,145px auto,120px auto;background-position:center,right -24px top 18px,left -20px bottom 12px}
 }
 
+
+/* Papel de parede decorativo nas áreas externas aos painéis. */
+.chat-feed{background:#fff}
+.turn-answer{background:transparent;padding:2px 0 0}
+@media(min-width:901px){
+  body:has(#account:not([hidden])){
+    background-color:#fae7ed;
+    background-image:linear-gradient(rgba(255,247,250,.55),rgba(255,247,250,.60)),url("https://i.pinimg.com/originals/1a/c4/ba/1ac4bab066b5d7b4c021df9e1ccaf3c2.jpg");
+    background-size:cover,cover;
+    background-position:center,center;
+    background-repeat:no-repeat;
+    background-attachment:fixed;
+  }
+}
+
 </style>
 <script type="module">
 export const supabaseUrl = "https://hiambwtvpaimwfdprvcx.supabase.co";
@@ -946,7 +961,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
       <div class="mini-metrics"><div><span>Interações</span><strong id="period-interactions">—</strong></div><div><span>Imagens</span><strong id="period-images">—</strong></div></div>
       <p id="metric-notice" role="status"></p>
     </details>
-    <figure class="beauty-reference"><figcaption><a href="https://loja.marykay.com.br/maquiagem" target="_blank" rel="noopener noreferrer">Inspiração de beleza · Mary Kay</a></figcaption></figure>
+    <figure class="beauty-reference"><figcaption><a href="https://br.pinterest.com/pin/126100858312272940/" target="_blank" rel="noopener noreferrer">Referência visual · Mary Kay</a></figcaption></figure>
   </aside>
   <section id="dashboard" class="dashboard" hidden aria-label="Meu painel">
     <div class="dashboard-hero"><h1 id="dashboard-heading">Que bom te ver!</h1><p>Veja como você tem usado a IVI e volte para a conversa quando quiser.</p><a id="open-chat" class="action-link" href="/piloto/?chat=1">Conversar com a IVI</a></div>
