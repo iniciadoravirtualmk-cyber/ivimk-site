@@ -762,6 +762,7 @@ body main .legacy-content>section.editorial-9.editorial-9>div>div{width:min(100%
       <p class="text-xs" style="color: #9ca3af;">
         Serviço independente para consultoras de beleza
       </p>
+      <button id="ivi-cookie-settings" type="button">Preferências de cookies</button>
     </footer><script>
     // Conteúdo dos modais
     const modalContent = {
@@ -772,7 +773,7 @@ body main .legacy-content>section.editorial-9.editorial-9>div>div{width:min(100%
           <p class="mb-4"><strong style="color: #831843;">A plataforma utiliza dados de cadastro, perfil, histórico de conversas e arquivos enviados para disponibilizar o serviço e personalizar a experiência.</strong></p>
           <p class="mb-4">As informações fornecidas podem ser processadas pelos serviços de infraestrutura e de inteligência artificial utilizados pela IVI para gerar respostas, materiais e manter sua conta.</p>
           <p class="mb-4">O acesso à Ivi MK é <strong>individual e intransferível</strong>. O compartilhamento do link ou credenciais pode comprometer a performance do sistema, afetar a qualidade das respostas e violar os termos de uso.</p>
-          <p class="mb-4">Esta descrição é referente à prévia da IVIMK 2.0 e será complementada pela política de privacidade aplicável ao lançamento.</p>
+          <p class="mb-4">Na página de apresentação, cookies opcionais de marketing da Meta medem visitas e cliques nas ofertas mediante sua escolha. Você pode alterar a preferência no rodapé a qualquer momento. O checkout é realizado pela HeroSpark, que processa pedidos e informa eventos de conversão relacionados ao pagamento.</p>
         `
       },
       rights: {
@@ -838,4 +839,79 @@ body main .legacy-content>section.editorial-9.editorial-9>div>div{width:min(100%
       }
     });
   </script>
-<script>(function(){const el=document.getElementById("demonstracao");if(!el)return;const log=el.querySelector(".demo-messages"),portrait=el.querySelector(".demo-portrait"),avatar=document.querySelector(".brand-avatar"),buttons=[...el.querySelectorAll("[data-topic]")];if(avatar)portrait.src=avatar.src;let timer=null,generation=0;const examples={meta:["Ivi, tô perdida com minhas metas esse mês. Por onde começo?","Manuella, respira. Vamos organizar isso juntas, um passo de cada vez. 💗 Me conta: qual é sua meta para este mês e quanto você já conseguiu? A partir daí, montamos uma rotina realista para seus próximos dias."],post:["Ivi, preciso de um post convidando minhas clientes para uma sessão de beleza.","Claro, Manuella! Que tal algo assim?\n\n✨ Um momento só seu! Venha experimentar uma rotina de beleza, descobrir novas possibilidades e cuidar de você. Me chama para combinarmos um horário.\n\nQuer que eu adapte para o seu estilo ou crie uma arte para acompanhar?"],time:["Ivi, minha equipe está desanimada. Como posso ajudar?","Manuella, antes de falar de metas, que tal ouvir cada uma? 💗 Comece com um convite acolhedor: “Como você está? O que tem sido mais difícil esta semana?” Depois, podemos montar juntas um encontro curto com reconhecimento, troca de ideias e um próximo passo para cada consultora."]};function add(who,msg){const row=document.createElement("div");row.className="demo-message "+(who==="Manuella"?"manuella":"");const label=document.createElement("span");label.className="demo-name";label.textContent=who;const bubble=document.createElement("div");bubble.className="demo-bubble";bubble.textContent=msg;row.append(label,bubble);log.append(row);log.scrollTop=log.scrollHeight;return bubble}function reset(){generation++;clearTimeout(timer);log.replaceChildren();buttons.forEach(b=>b.disabled=false);add("IVI","Oi, Manuella! Que bom ter você aqui. 💗 Me conta, o que vamos criar hoje?")}function type(bubble,message,id){let i=0;function step(){if(id!==generation)return;i=Math.min(i+4,message.length);bubble.textContent=message.slice(0,i);log.scrollTop=log.scrollHeight;if(i<message.length)timer=setTimeout(step,24);else buttons.forEach(b=>b.disabled=false)}step()}buttons.forEach(b=>b.addEventListener("click",()=>{const pair=examples[b.dataset.topic];buttons.forEach(x=>x.disabled=true);add("Manuella",pair[0]);const id=++generation;const bubble=add("IVI","Digitando…");timer=setTimeout(()=>type(bubble,pair[1],id),650)}));el.querySelector(".demo-reset").addEventListener("click",reset);reset()})();</script></body></html>
+<script>(function(){const el=document.getElementById("demonstracao");if(!el)return;const log=el.querySelector(".demo-messages"),portrait=el.querySelector(".demo-portrait"),avatar=document.querySelector(".brand-avatar"),buttons=[...el.querySelectorAll("[data-topic]")];if(avatar)portrait.src=avatar.src;let timer=null,generation=0;const examples={meta:["Ivi, tô perdida com minhas metas esse mês. Por onde começo?","Manuella, respira. Vamos organizar isso juntas, um passo de cada vez. 💗 Me conta: qual é sua meta para este mês e quanto você já conseguiu? A partir daí, montamos uma rotina realista para seus próximos dias."],post:["Ivi, preciso de um post convidando minhas clientes para uma sessão de beleza.","Claro, Manuella! Que tal algo assim?\n\n✨ Um momento só seu! Venha experimentar uma rotina de beleza, descobrir novas possibilidades e cuidar de você. Me chama para combinarmos um horário.\n\nQuer que eu adapte para o seu estilo ou crie uma arte para acompanhar?"],time:["Ivi, minha equipe está desanimada. Como posso ajudar?","Manuella, antes de falar de metas, que tal ouvir cada uma? 💗 Comece com um convite acolhedor: “Como você está? O que tem sido mais difícil esta semana?” Depois, podemos montar juntas um encontro curto com reconhecimento, troca de ideias e um próximo passo para cada consultora."]};function add(who,msg){const row=document.createElement("div");row.className="demo-message "+(who==="Manuella"?"manuella":"");const label=document.createElement("span");label.className="demo-name";label.textContent=who;const bubble=document.createElement("div");bubble.className="demo-bubble";bubble.textContent=msg;row.append(label,bubble);log.append(row);log.scrollTop=log.scrollHeight;return bubble}function reset(){generation++;clearTimeout(timer);log.replaceChildren();buttons.forEach(b=>b.disabled=false);add("IVI","Oi, Manuella! Que bom ter você aqui. 💗 Me conta, o que vamos criar hoje?")}function type(bubble,message,id){let i=0;function step(){if(id!==generation)return;i=Math.min(i+4,message.length);bubble.textContent=message.slice(0,i);log.scrollTop=log.scrollHeight;if(i<message.length)timer=setTimeout(step,24);else buttons.forEach(b=>b.disabled=false)}step()}buttons.forEach(b=>b.addEventListener("click",()=>{const pair=examples[b.dataset.topic];buttons.forEach(x=>x.disabled=true);add("Manuella",pair[0]);const id=++generation;const bubble=add("IVI","Digitando…");timer=setTimeout(()=>type(bubble,pair[1],id),650)}));el.querySelector(".demo-reset").addEventListener("click",reset);reset()})();</script><style>
+#ivi-cookie-panel{position:fixed;z-index:10000;bottom:16px;left:16px;right:16px;margin:auto;max-width:650px;background:#fff;color:#351b2b;border:1px solid #efd4e1;border-radius:16px;box-shadow:0 10px 40px #351b2b33;padding:18px 20px;font-size:14px;line-height:1.5}
+#ivi-cookie-panel[hidden]{display:none}
+#ivi-cookie-panel p{margin:0 0 12px}
+#ivi-cookie-panel .cookie-actions{display:flex;flex-wrap:wrap;gap:8px}
+#ivi-cookie-panel button,#ivi-cookie-settings{font:inherit;font-weight:700;cursor:pointer}
+#ivi-cookie-panel button{padding:9px 14px;border:1px solid #b51d60;border-radius:8px;color:#8c164b;background:#fff}
+#ivi-cookie-panel #ivi-cookie-accept{background:#b51d60;color:white}
+#ivi-cookie-settings{background:none;border:0;color:#632041;text-decoration:underline}
+</style>
+<aside id="ivi-cookie-panel" role="region" aria-label="Preferências de privacidade" hidden>
+  <p><strong>Preferências de privacidade</strong></p>
+  <p>Usamos cookies opcionais da Meta para medir visitas e resultados de campanhas. Você pode aceitar ou recusar e alterar sua escolha a qualquer momento.</p>
+  <div class="cookie-actions"><button id="ivi-cookie-reject" type="button">Recusar opcionais</button><button id="ivi-cookie-accept" type="button">Aceitar marketing</button></div>
+</aside>
+<script>
+(function(){
+  const PIXEL_ID = '2683299178763017';
+  const consentKey = 'ivi-marketing-consent-v1';
+  const panel = document.getElementById('ivi-cookie-panel');
+  const params = new URLSearchParams(location.search);
+  const campaignParams = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id'];
+  const links = Array.from(document.querySelectorAll('a.checkout-link[href]')).filter(link => new URL(link.href).hostname === 'pay.herospark.com');
+  const originalLinks = new Map(links.map(link => [link, link.href]));
+  let consent = null;
+  try { consent = localStorage.getItem(consentKey); } catch {}
+  let started = false;
+  function updateLinks(){
+    for(const link of links){
+      const destination = new URL(originalLinks.get(link));
+      for(const key of campaignParams){
+        const value = params.get(key);
+        if(value) destination.searchParams.set(key,value.slice(0,250));
+      }
+      if(consent === 'granted' && params.get('fbclid')) destination.searchParams.set('fbclid',params.get('fbclid').slice(0,500));
+      link.href = destination.href;
+    }
+  }
+  function startPixel(){
+    if(started){window.fbq('consent','grant');return;}
+    started = true;
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=true;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=true;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    window.fbq('consent','grant');
+    window.fbq('init',PIXEL_ID);
+    window.fbq('track','PageView');
+  }
+  function choose(value){
+    consent=value;
+    try { localStorage.setItem(consentKey,value); } catch {}
+    if(value==='granted') startPixel();
+    else {
+      if(started) window.fbq('consent','revoke');
+      for(const name of ['_fbp','_fbc']) {
+        document.cookie=name+'=; Max-Age=0; path=/; SameSite=Lax';
+        document.cookie=name+'=; Max-Age=0; path=/; domain=ivimk.com.br; SameSite=Lax';
+      }
+    }
+    updateLinks();
+    panel.hidden=true;
+  }
+  document.getElementById('ivi-cookie-accept').addEventListener('click',()=>choose('granted'));
+  document.getElementById('ivi-cookie-reject').addEventListener('click',()=>choose('denied'));
+  document.getElementById('ivi-cookie-settings').addEventListener('click',()=>{panel.hidden=false;document.getElementById('ivi-cookie-reject').focus()});
+  for(const link of links){
+    link.addEventListener('click',()=>{
+      if(consent==='granted' && started){
+        const offer = new URL(link.href).pathname.endsWith('-487304')?'487304':'487329';
+        window.fbq('trackCustom','CheckoutClick',{content_ids:[offer],currency:'BRL',value:offer==='487304'?19.90:69.90});
+      }
+    });
+  }
+  updateLinks();
+  if(consent==='granted') startPixel();
+  else if(consent!=='denied') panel.hidden=false;
+})();
+</script></body></html>
