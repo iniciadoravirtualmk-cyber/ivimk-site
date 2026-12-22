@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IVI MK</title>
+<script>if(new URLSearchParams(location.search).get("agenda")==="1")location.replace("/piloto/agenda/");</script>
 <meta name="application-name" content="IVI MK">
 <meta name="apple-mobile-web-app-title" content="IVI MK">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -994,6 +995,7 @@ async function start() {
   });
 
   document.querySelector("#logout").addEventListener("click", async () => {
+    try { if("serviceWorker" in navigator){const registration=await navigator.serviceWorker.getRegistration("/piloto/");const subscription=await registration?.pushManager?.getSubscription();if(subscription){await supabase.functions.invoke("ivi-push",{body:{action:"unsubscribe",endpoint:subscription.endpoint}});await subscription.unsubscribe();}} }catch{}
     const { error } = await supabase.auth.signOut();
     if (error) status.textContent = "Não foi possível sair. Tente novamente.";
   });
@@ -1093,7 +1095,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
     <p id="ivi-access-status" class="access" role="status"></p>
     <div id="avatar-control" class="avatar-control" hidden><img class="profile-avatar" id="profile-avatar" alt="Sua foto" hidden><form id="avatar-form"><label>Foto de perfil <input name="avatar" type="file" accept="image/jpeg,image/png,image/webp" required></label><button type="submit" class="secondary">Salvar foto</button></form></div>
     <details><summary>Editar perfil</summary><form id="profile" class="grid-form"><label>Seu nome <input name="displayName" maxlength="100" autocomplete="name" required></label><button>Salvar perfil</button></form></details>
-    <div class="account-row"><a href="/suporte/">Suporte</a><a id="admin-library" href="/biblioteca/" hidden>Biblioteca</a><button id="logout" class="secondary">Sair</button></div>
+    <div class="account-row"><a href="/suporte/">Suporte</a><a href="/piloto/agenda/">Agenda</a><a id="admin-library" href="/biblioteca/" hidden>Biblioteca</a><button id="logout" class="secondary">Sair</button></div>
     <details id="conversation-manager" class="sidebar-extra" open><summary>Minhas conversas</summary>
       <div class="conversation-tools">
         <button type="button" id="new-conversation">＋ Nova conversa</button>
@@ -1116,6 +1118,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
       <div class="trial-upgrade-copy"><span class="trial-upgrade-label">Um recado da IVI</span><p class="trial-upgrade-message"></p></div>
       <a class="trial-upgrade-link" href="https://pay.herospark.com/ivi-mk-iniciadora-virtual-487329" target="_blank" rel="noopener noreferrer">Continuar com a IVI · R$ 69,90/mês</a>
     </div>
+    <div class="dashboard-hero" style="padding:24px"><h2>Agenda IVI</h2><p>Agende lembretes com a IVI e ative notificações para receber avisos no seu aparelho.</p><a class="action-link" href="/piloto/agenda/">Abrir agenda e ativar avisos</a></div>
     <div class="dashboard-metrics">
       <article><p>Interações registradas</p><strong id="usage-total">—</strong></article>
       <article><p>Nos últimos 30 dias</p><strong id="usage-month">—</strong></article>
