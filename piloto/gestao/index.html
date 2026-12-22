@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gestão do negócio | IVI MK</title>
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#fff7fa">
+<link rel="icon" href="/piloto/ivi-icon-192.png"><link rel="apple-touch-icon" href="/piloto/ivi-icon-180.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
+*{box-sizing:border-box} :root{color-scheme:light;--ink:#2b2028;--muted:#685963;--berry:#702648;--rose:#a81953;--line:#e7d7df;--paper:#f8f1f4;--white:#fff;--soft:#f3dfe8;--green:#235b48}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "DM Sans",system-ui,sans-serif}
+button,input,select,textarea{font:inherit}button,a{touch-action:manipulation}a{color:var(--berry);text-underline-offset:3px}
+button{cursor:pointer}button:disabled{opacity:.55;cursor:wait}:focus-visible{outline:3px solid #286071;outline-offset:3px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:12px max(18px,calc((100vw - 1280px)/2));gap:14px;background:white;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--berry);text-decoration:none;font-weight:700;line-height:1.25}
+.brand img{width:45px;height:45px;border-radius:50%;object-fit:cover;border:2px solid var(--soft)}
+.brand small{display:block;color:var(--muted);font-weight:500;font-size:.76rem}
+.topnav{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.topnav a{font-weight:700;text-decoration:none;font-size:.9rem}
+.shell{max-width:1280px;margin:24px auto;padding:0 18px;display:grid;grid-template-columns:225px minmax(0,1fr);gap:22px}
+.sidebar{background:white;border:1px solid var(--line);border-radius:19px;padding:14px;height:fit-content;position:sticky;top:12px}
+.eyebrow{font-size:.72rem;letter-spacing:.13em;text-transform:uppercase;color:var(--berry);font-weight:700;margin:0}
+.nav{display:grid;gap:4px;margin-top:12px}.nav button{border:0;border-radius:10px;text-align:left;background:transparent;color:var(--muted);font-weight:600;padding:10px 12px}
+.nav button[aria-current="page"]{background:var(--soft);color:var(--berry)}.nav button:hover{background:#f8edf2}
+main{min-width:0}.hero{background:radial-gradient(ellipse at top right,#f4cbdc,transparent 70%),white;border:1px solid var(--line);border-radius:22px;padding:clamp(20px,4vw,40px)}
+h1,h2,h3,p{margin:0}h1,h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.08;color:var(--berry)}
+h1{font-size:clamp(2.4rem,5vw,4rem)}h2{font-size:clamp(1.8rem,3vw,2.6rem)}h3{font-size:1.05rem;color:var(--berry)}
+.muted{color:var(--muted)}.hero p{margin-top:9px;max-width:65ch}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{border:1px solid var(--berry);color:var(--berry);background:white;border-radius:10px;padding:9px 14px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.btn.primary{background:var(--berry);color:white}.btn.small{padding:6px 10px;font-size:.83rem}.btn:hover{filter:brightness(.96)}
+.section{display:grid;gap:16px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metric{background:white;border:1px solid var(--line);border-radius:15px;padding:15px}
+.metric span{display:block;font-size:.83rem;color:var(--muted)}.metric strong{display:block;color:var(--berry);font-size:clamp(1.2rem,2.6vw,2rem);line-height:1.2;overflow-wrap:anywhere;margin-top:5px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.stack{display:grid;gap:10px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+label{display:grid;gap:4px;font-size:.86rem;font-weight:600;color:var(--muted)}
+input,select,textarea{border:1px solid #cdbbc5;border-radius:9px;padding:9px 10px;background:white;color:var(--ink);min-width:0;width:100%}
+textarea{min-height:75px;resize:vertical}.check{display:flex;align-items:center;gap:8px;font-weight:500}.check input{width:auto}
+.tablewrap{overflow:auto;max-width:100%}table{border-collapse:collapse;width:100%;font-size:.89rem;text-align:left}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:.77rem;text-transform:uppercase;letter-spacing:.04em}
+td .btn{white-space:nowrap}.tag{display:inline-block;background:var(--soft);color:var(--berry);padding:3px 8px;border-radius:12px;font-size:.75rem;font-weight:700}
+.tag.warn{background:#ffedce;color:#714512}.tag.ok{background:#e1f2e9;color:var(--green)}
+.notice{border-left:3px solid var(--rose);background:#f9eaf0;padding:11px 13px;border-radius:8px;color:var(--berry);font-size:.9rem}
+#status:empty{display:none}#status{padding:9px 12px;background:#f7e6ee;border-radius:10px;color:var(--berry);margin-bottom:12px}
+.empty{color:var(--muted);padding:12px 0}.chart{display:flex;align-items:end;gap:4px;height:130px;border-bottom:1px solid var(--line);margin:12px 0 5px}
+.bar{flex:1;min-width:2px;background:#a81953;border-radius:3px 3px 0 0;min-height:2px}.legend{font-size:.77rem;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:20px;padding:20px;width:min(560px,calc(100% - 24px));max-height:90dvh;color:var(--ink);background:white;overflow:auto}
+dialog::backdrop{background:#34202c88}.dialoghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.dialoghead h2{font-size:2rem}
+.close{border:0;background:var(--soft);color:var(--berry);border-radius:50%;width:34px;height:34px;font-size:1.25rem}
+.lineitem{display:grid;grid-template-columns:minmax(0,1fr) 62px 96px 34px;gap:5px;align-items:center;border-bottom:1px solid var(--line);padding:7px 0;font-size:.84rem}
+.lineitem input{padding:6px}.search-results{max-height:170px;overflow:auto;display:grid;gap:3px}.search-results button{border:1px solid var(--line);background:#fff;text-align:left;border-radius:7px;padding:7px;color:var(--berry)}
+[hidden]{display:none!important}
+@media(max-width:800px){.shell{grid-template-columns:1fr;gap:12px;margin:12px auto;padding:0 12px}.sidebar{position:static;padding:8px;border-radius:13px}.sidebar .eyebrow{display:none}.nav{display:flex;overflow:auto;margin:0;gap:4px}.nav button{white-space:nowrap;padding:8px 10px;font-size:.82rem}.top{padding:8px 12px}.topnav{gap:8px}.brand img{width:37px;height:37px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:13px}.hero{padding:18px}.fields{grid-template-columns:1fr}.lineitem{grid-template-columns:minmax(0,1fr) 52px 78px 30px}}
+@media(max-width:410px){.topnav a{font-size:.75rem}.metric{padding:10px}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="/piloto/"><img src="/piloto/ivi-icon-192.png" alt=""><span>IVI MK<small>Gestão do negócio</small></span></a>
+<nav class="topnav" aria-label="Acesso"><a href="/piloto/">Meu painel</a><a href="/piloto/?chat=1">Conversar com a IVI</a></nav></header>
+<div class="shell">
+<aside class="sidebar"><p class="eyebrow">Seu negócio</p><nav class="nav" id="nav" aria-label="Seções">
+<button data-tab="overview" aria-current="page">Visão geral</button><button data-tab="stock">Estoque e catálogo</button><button data-tab="sales">Vendas e pedidos</button><button data-tab="finance">Financeiro</button><button data-tab="customers">Clientes</button><button data-tab="followups">Acompanhamentos</button>
+</nav></aside>
+<main><div id="status" role="status" aria-live="polite">Carregando sua gestão…</div>
+<div id="content" class="section" hidden></div></main></div>
+<dialog id="dialog"><div class="dialoghead"><h2 id="dialog-title"></h2><button class="close" type="button" id="close" aria-label="Fechar">×</button></div><form id="form" class="stack"></form></dialog>
+<script type="module">
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2.95.3";
+const sb=createClient("https://hiambwtvpaimwfdprvcx.supabase.co","sb_publishable_0jUFx0C8qbi-u0OivvEbkg_asxTa_lh");
+const $=s=>document.querySelector(s), content=$("#content"), status=$("#status"), dlg=$("#dialog"), form=$("#form");
+let state=null,tab="overview",report=null,cart=[],modal="",editing=null,period={};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const br=n=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format((Number(n)||0)/100);
+const localDate=d=>new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
+const today=()=>localDate(new Date()), offset=n=>{let d=new Date();d.setUTCDate(d.getUTCDate()+n);return localDate(d)};
+const dateLabel=v=>v?String(v).slice(0,10).split("-").reverse().join("/"):"—";
+const money=v=>{let s=String(v??"").trim().replace(/R\$|\s/g,"");if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");let n=Number(s);if(!Number.isFinite(n)||n<0||n>100000000)throw Error("Informe um valor válido.");return Math.round(n*100)};
+const number=(v,min=0)=>{let n=Number(v);if(!Number.isInteger(n)||n<min||n>100000)throw Error("Quantidade inválida.");return n};
+const button=(label,action,id="",primary=false)=>'<button type="button" class="btn '+(primary?"primary":"small")+'" data-action="'+esc(action)+'" data-id="'+esc(id)+'">'+esc(label)+'</button>';
+const metric=(label,value)=>'<div class="metric"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
+const table=(heads,rows)=>rows.length?'<div class="tablewrap"><table><thead><tr>'+heads.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>':'<p class="empty">Ainda não há registros aqui.</p>';
+const panel=(title,body)=>'<section class="panel stack"><h2>'+esc(title)+'</h2>'+body+'</section>';
+const tag=(text,cl="")=>'<span class="tag '+cl+'">'+esc(text)+'</span>';
+const product=id=>state.products.find(p=>p.id===id), customer=id=>state.customers.find(c=>c.id===id);
+const customerName=id=>customer(id)?.name??"Venda avulsa";
+const field=(label,name,value="",type="text",attrs="")=>'<label>'+esc(label)+'<input name="'+esc(name)+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
+const select=(label,name,options,value="")=>'<label>'+esc(label)+'<select name="'+esc(name)+'">'+options.map(([v,t])=>'<option value="'+esc(v)+'" '+(String(v)===String(value)?"selected":"")+'>'+esc(t)+'</option>').join("")+'</select></label>';
+const area=(label,name,value="")=>'<label>'+esc(label)+'<textarea name="'+esc(name)+'">'+esc(value)+'</textarea></label>';
+const optionsCustomers=()=>[["","Sem cliente"],...state.customers.map(c=>[c.id,c.name])];
+function notice(s){status.textContent=s||""}
+async function rpc(name,args){const {data,error}=await sb.rpc(name,args);if(error)throw Error(error.message||"Não foi possível concluir.");return data}
+async function action(name,data){return rpc("ivi_business_action",{p_action:name,p_data:{...data,request_id:crypto.randomUUID()}})}
+async function refresh(){
+ state=await rpc("ivi_business_action",{p_action:"snapshot",p_data:{}});
+ report=await rpc("ivi_business_report",{p_from:period.from,p_to:period.to});
+ render();content.hidden=false;notice("");
+}
+function render(){
+ if(!state)return;
+ document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===tab?"page":"false"));
+ if(tab==="overview")overview();else if(tab==="stock")stock();else if(tab==="sales")sales();else if(tab==="finance")finance();else if(tab==="customers")customers();else followups();
+}
+function overview(){
+ const s=state.summary,r=report.summary,net=r.gross_profit_cents+r.other_income_cents-r.expenses_cents;
+ const max=Math.max(1,...report.days.map(x=>x.revenue_cents));
+ const bars=report.days.map(x=>'<div class="bar" style="height:'+Math.max(2,Math.round(x.revenue_cents/max*100))+'%" title="'+esc(dateLabel(x.report_date)+' · '+br(x.revenue_cents))+'"></div>').join("");
+ const low=state.products.filter(p=>p.quantity<=p.threshold&&p.stock_cost_cents>=0&&p.quantity!==undefined&&p._tracked);
+ const realLow=state.products.filter(p=>p.tracked===true&&p.quantity<=p.threshold);
+ content.innerHTML='<section class="hero"><p class="eyebrow">Gestão do negócio</p><h1>Seu negócio em números</h1><p class="muted">Acompanhe vendas, dinheiro em caixa, produtos e clientes em um só lugar.</p><div class="actions">'+button("Registrar venda","sale","",true)+button("Entrada de estoque","stock_in")+button("Cadastrar cliente","customer")+'</div></section>'+
+ '<div class="panel stack"><div class="row"><h2>Período</h2><div class="actions" style="margin:0">'+button("7 dias","period","7")+button("30 dias","period","30")+button("Este mês","period","month")+'</div></div><form id="period-form" class="fields">'+field("De","from",period.from,"date","required")+field("Até","to",period.to,"date","required")+'<button class="btn" type="submit">Atualizar período</button></form></div>'+
+ '<div class="metrics">'+metric("Faturamento no período",br(r.revenue_cents))+metric("Lucro bruto nas vendas",br(r.gross_profit_cents))+metric("Resultado estimado",br(net))+metric("Entradas de caixa",br(r.cash_in_cents))+metric("Saídas de caixa",br(r.cash_out_cents))+metric("A receber (total)",br(s.receivable_cents))+'</div>'+
+ panel("Vendas por dia",'<div class="chart" role="img" aria-label="Faturamento diário no período">'+bars+'</div><p class="legend">'+dateLabel(period.from)+' a '+dateLabel(period.to)+'</p>')+
+ panel("Atenção ao estoque",'<p class="muted">'+s.low_stock+' produto(s) no limite de alerta. '+s.pending_orders+' pedido(s) pendente(s).</p><div class="actions">'+button("Ver estoque","go","stock")+button("Ver pedidos","go","sales")+'</div>')+
+ panel("Entenda seus números",'<p>Faturamento é o valor das vendas. Lucro bruto é o faturamento menos o custo dos produtos vendidos. O resultado estimado desconta as despesas operacionais e soma outras receitas. Entradas e saídas mostram o dinheiro efetivamente movimentado.</p>');
+ $("#period-form").onsubmit=async e=>{e.preventDefault();let f=new FormData(e.currentTarget);await setPeriod(f.get("from"),f.get("to"))};
+}
+async function setPeriod(from,to){try{if(!from||!to||from>to)throw Error("Selecione um período válido.");let r=await rpc("ivi_business_report",{p_from:from,p_to:to});period={from,to};report=r;render();notice("")}catch(e){notice(e.message)}}
+function stock(){
+ const tracked=state.products.filter(p=>p.tracked===true);
+ const rows=tracked.map(p=>[esc(p.name)+'<br><span class="muted">'+esc(p.sku)+'</span>',esc(p.quantity),br(p.stock_cost_cents),p.quantity<=p.threshold?tag(p.quantity===0?"Zerado":"Baixo","warn"):tag("Regular","ok"),button("Entrada","stock_in",p.id)]);
+ content.innerHTML='<section class="hero"><h1>Estoque e catálogo</h1><p class="muted">Escolha produtos da The Look ou cadastre seus próprios itens. Entradas registram quantidade e custo pago.</p><div class="actions">'+button("Entrada de estoque","stock_in","",true)+button("Produto próprio","product")+'</div></section>'+
+ panel("Meu estoque",table(["Produto","Qtd.","Custo em estoque","Situação","Ação"],rows))+
+ panel("Catálogo The Look",'<p class="muted">Produtos extraídos da revista disponível na biblioteca. Confira código e preço na edição indicada antes de usar.</p><label>Buscar por nome ou código<input id="catalog-search" placeholder="Ex. batom ou código"></label><div id="catalog-list"></div>');
+ const draw=()=>{let q=$("#catalog-search").value.toLocaleLowerCase("pt-BR"),list=state.products.filter(p=>!p.owner_id&&(!q||(p.name+" "+p.sku).toLocaleLowerCase("pt-BR").includes(q)));
+ $("#catalog-list").innerHTML=list.length?table(["Produto","Código / fonte","Preço sugerido",""],list.slice(0,60).map(p=>[esc(p.name),esc(p.sku)+'<br><span class="muted">'+esc(p.edition||"")+' · p. '+esc(p.source_page||"")+'</span>',p.price_cents==null?"—":br(p.price_cents),button("Adicionar","stock_in",p.id)]))+'<p class="legend">Exibindo '+Math.min(60,list.length)+' de '+list.length+'. Refine a busca para ver outros itens.</p>':'<p class="empty">Nenhum produto encontrado. O catálogo é atualizado conforme a leitura da revista.</p>';};
+ $("#catalog-search").oninput=draw;draw();
+}
+function sales(){
+ const rows=state.sales.map(s=>[dateLabel(s.sold_on),esc(customerName(s.customer_id)),br(s.revenue_cents),br(s.revenue_cents-s.cost_cents),br(s.revenue_cents-s.paid_cents),s.paid_cents<s.revenue_cents?button("Receber","payment",s.id):tag("Pago","ok")]);
+ const orders=state.orders.map(o=>[esc(customerName(o.customer_id)),esc(o.items.map(i=>i.quantity+" × "+i.name).join(", ")),tag(({pending:"Pendente",fulfilled:"Concluído",cancelled:"Cancelado"})[o.state],o.state==="pending"?"warn":"ok"),o.state==="pending"?button("Concluir","sale_order",o.id)+button("Cancelar","cancel_order",o.id):"—"]);
+ content.innerHTML='<section class="hero"><h1>Vendas e pedidos</h1><p class="muted">Pedidos pendentes ficam no histórico. Ao concluir uma venda, o estoque é baixado e o lucro bruto é calculado pelo custo registrado.</p><div class="actions">'+button("Registrar venda","sale","",true)+button("Pedido pendente","order")+'</div></section>'+panel("Pedidos",table(["Cliente","Itens","Situação","Ações"],orders))+panel("Vendas recentes",table(["Data","Cliente","Faturamento","Lucro bruto","A receber","Ação"],rows));
+}
+function finance(){
+ const rows=state.ledger.map(l=>[dateLabel(l.occurred_on),esc(l.description),esc(l.category),l.kind==="income"?tag("Entrada","ok"):tag("Saída","warn"),br(l.amount_cents)]);
+ content.innerHTML='<section class="hero"><h1>Financeiro</h1><p class="muted">Registre entradas e saídas extras. Vendas recebidas e compras de estoque entram no caixa automaticamente.</p><div class="actions">'+button("Nova entrada ou saída","ledger","",true)+'</div></section>'+panel("Movimentações recentes",table(["Data","Descrição","Categoria","Tipo","Valor"],rows))+
+ panel("Simulador de retorno",'<p class="muted">Referência da tabela enviada. Simulação de venda integral pelo preço de referência, sem despesas. Confirme as condições da edição e o desconto efetivamente obtido.</p><form id="sim-form" class="fields">'+field("Valor de revenda (R$)","amount","550,00","text",'required inputmode="decimal"')+select("Desconto aplicado","discount",[[25,"25%"],[30,"30%"],[35,"35%"],[40,"40%"]],25)+'</form><div id="sim-result"></div>');
+ const calc=()=>{try{let f=new FormData($("#sim-form")),v=money(f.get("amount")),d=Number(f.get("discount")),cost=Math.round(v*(100-d)/100),profit=v-cost;
+ $("#sim-result").innerHTML='<div class="metrics">'+metric("Investimento",br(cost))+metric("Lucro bruto",br(profit))+metric("Retorno sobre custo",cost?(profit/cost*100).toFixed(1).replace(".",",")+"%":"—")+'</div>';}catch{$("#sim-result").textContent="Informe um valor válido."}};
+ $("#sim-form").oninput=calc;$("#sim-form").onsubmit=e=>e.preventDefault();calc();
+}
+function customers(){
+ const rows=state.customers.map(c=>[esc(c.name),esc(c.profile.phone||c.profile.email||"—"),esc(c.profile.city||"—"),button("Histórico","history",c.id)+button("Editar","customer",c.id)+button("Pedido","order",c.id)]);
+ content.innerHTML='<section class="hero"><h1>Clientes</h1><p class="muted">Guarde preferências de beleza, formas de contato e histórico de pedidos com autorização da cliente.</p><div class="actions">'+button("Cadastrar cliente","customer","",true)+'</div></section>'+panel("Minha carteira",table(["Nome","Contato","Cidade","Ações"],rows));
+}
+function followups(){
+ const rows=state.followups.map(f=>[esc(customerName(f.customer_id)),esc(f.label),dateLabel(f.due_on),f.done?tag("Feito","ok"):button("Concluir","followup",f.id)]);
+ content.innerHTML='<section class="hero"><h1>Acompanhamentos</h1><p class="muted">Após uma venda vinculada à cliente, acompanhe os contatos sugeridos em 2 dias, 2 semanas e 2 meses.</p><div class="actions"><a class="btn" href="/piloto/agenda/">Abrir agenda e avisos push</a></div></section>'+panel("Contatos sugeridos",table(["Cliente","Etapa","Data","Ação"],rows))+'<p class="notice">Para receber um aviso no aparelho, agende o lembrete com a IVI e ative as notificações na agenda.</p>';
+}
+function openModal(kind,id=""){
+ modal=kind;editing=id;cart=[];let title="",body="";
+ if(kind==="product"){title="Produto próprio";body=field("Nome","name","","text","required maxlength=250")+field("Código (opcional)","sku")+field("Categoria","category")+field("Preço sugerido (R$)","price","","text",'inputmode="decimal"')}
+ if(kind==="stock_in"){title="Entrada de estoque";body=select("Produto","product_id",[["","Selecione"],...state.products.map(p=>[p.id,p.name+" · "+p.sku])],id)+field("Quantidade recebida","quantity",1,"number","required min=1")+field("Custo total pago (R$)","cost","","text",'required inputmode="decimal"')+field("Avisar quando atingir","threshold",2,"number","required min=0")+field("Data do pagamento","date",today(),"date","required")}
+ if(kind==="customer"){title=id?"Editar cliente":"Cadastrar cliente";let c=customer(id),p=c?.profile??{};
+ body=field("Nome","name",c?.name||"","text","required maxlength=200")+'<div class="fields">'+field("Telefone / WhatsApp","phone",p.phone)+field("E-mail","email",p.email,"email")+field("Cidade","city",p.city)+field("Estado","state",p.state)+field("Endereço (opcional)","address",p.address)+field("Aniversário (dia e mês)","birthday",p.birthday)+select("Melhor horário","time",[["","Não informado"],["Manhã","Manhã"],["Tarde","Tarde"],["Noite","Noite"]],p.time)+select("Contato preferido","channel",[["","Não informado"],["WhatsApp","WhatsApp"],["Telefone","Telefone"],["E-mail","E-mail"],["Pessoalmente","Pessoalmente"]],p.channel)+'</div>'+
+ '<div class="fields">'+select("Tipo de pele","skin_type",[["","Não informado"],...["Normal","Mista","Oleosa","Seca"].map(x=>[x,x])],p.skin_type)+field("Cor da base","foundation",p.foundation)+field("Fragrância favorita","fragrance",p.fragrance)+field("Linha de cuidados","care",p.care)+'</div>'+
+ field("Interesses (ex. maquiagem, fragrâncias)","interests",p.interests)+field("Datas importantes e motivos","dates",p.dates)+field("Produtos recomendados","recommended",p.recommended)+area("Observações e indicações autorizadas","notes",p.notes)+
+ '<label class="check"><input type="checkbox" name="consent" '+(p.consent?"checked":"")+'> A cliente autorizou o registro destas informações.</label>';
+ }
+ if(kind==="sale"||kind==="order"||kind==="sale_order"){
+ const o=kind==="sale_order"?state.orders.find(x=>x.id===id):null;
+ title=kind==="order"?"Pedido pendente":"Registrar venda";
+ if(o)cart=o.items.map(i=>({product_id:i.product_id,quantity:i.quantity,unit_price_cents:i.unit_price_cents}));
+ const cid=o?.customer_id||(kind==="order"&&customer(id)?id:"");
+ body=select("Cliente"+(kind==="order"?" *":""),"customer_id",optionsCustomers(),cid)+
+ '<label>Buscar produto<input id="cart-search" placeholder="Nome ou código" autocomplete="off"></label><div id="cart-results" class="search-results"></div><div id="cart-lines"></div>'+
+ (kind==="order"?area("Observações","note"):field("Valor já recebido (R$)","paid","0,00","text",'required inputmode="decimal"')+field("Data da venda","date",today(),"date","required"));
+ }
+ if(kind==="payment"){title="Receber pagamento";let s=state.sales.find(x=>x.id===id);body='<p class="notice">Saldo a receber '+br(s.revenue_cents-s.paid_cents)+'</p>'+field("Valor recebido (R$)","amount","","text",'required inputmode="decimal"')+field("Data","date",today(),"date","required")}
+ if(kind==="ledger"){title="Lançamento financeiro";body=select("Tipo","kind",[["income","Entrada"],["expense","Saída"]])+field("Descrição","description","","text","required")+field("Categoria","category","Outros")+field("Valor (R$)","amount","","text",'required inputmode="decimal"')+field("Data","date",today(),"date","required")}
+ if(kind==="cancel_order"){title="Cancelar pedido";body='<p>Deseja cancelar este pedido pendente?</p>'}
+ dlg.dataset.kind=kind;$("#dialog-title").textContent=title;
+ form.innerHTML=body+'<p id="form-error" role="alert" style="color:#982044"></p><button type="submit" class="btn primary">'+(kind==="cancel_order"?"Confirmar cancelamento":"Salvar")+'</button>';
+ if(["sale","order","sale_order"].includes(kind)){drawCart();$("#cart-search").oninput=drawResults}
+ dlg.showModal();
+}
+async function showHistory(id){
+ try{
+  let h=await rpc("ivi_business_action",{p_action:"history",p_data:{id}}),c=customer(id);
+  $("#dialog-title").textContent="Histórico de "+(c?.name||"cliente");
+  form.innerHTML=panel("Pedidos",table(["Data","Itens","Situação"],h.orders.map(o=>[dateLabel(o.created_at),esc(o.items.map(i=>i.quantity+" × "+i.name).join(", ")),esc(({pending:"Pendente",fulfilled:"Concluído",cancelled:"Cancelado"})[o.state])])))+
+   panel("Vendas",table(["Data","Itens","Faturamento"],h.sales.map(s=>[dateLabel(s.sold_on),esc(s.items.map(i=>i.quantity+" × "+i.name).join(", ")),br(s.revenue_cents)])))+
+   panel("Acompanhamentos",table(["Data","Etapa","Situação"],h.followups.map(f=>[dateLabel(f.due_on),esc(f.label),f.done?"Feito":"Pendente"])))+
+   '<button type="button" class="btn" id="history-close">Fechar histórico</button>';
+  dlg.showModal();$("#history-close").onclick=()=>dlg.close();
+ }catch(e){notice(e.message)}
+}
+function drawResults(){
+ let q=$("#cart-search").value.trim().toLocaleLowerCase("pt-BR"),res=$("#cart-results");
+ if(q.length<2){res.innerHTML="";return}
+ res.innerHTML=state.products.filter(p=>(p.name+" "+p.sku).toLocaleLowerCase("pt-BR").includes(q)&&!cart.some(i=>i.product_id===p.id)).slice(0,25).map(p=>'<button type="button" data-add="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.sku)+' · estoque '+p.quantity+'</button>').join("")||'<p class="empty">Sem resultados.</p>';
+}
+function drawCart(){
+ $("#cart-lines").innerHTML=cart.map((i,n)=>'<div class="lineitem"><span>'+esc(product(i.product_id)?.name||"Produto")+'</span><input aria-label="Quantidade" data-qty="'+n+'" type="number" min="1" value="'+i.quantity+'"><input aria-label="Preço unitário em reais" data-price="'+n+'" value="'+(i.unit_price_cents/100).toFixed(2).replace(".",",")+'"><button type="button" class="close" data-remove="'+n+'" aria-label="Remover">×</button></div>').join("")+'<p class="muted">Total: <strong id="cart-total">'+br(cart.reduce((a,i)=>a+i.quantity*i.unit_price_cents,0))+'</strong></p>';
+}
+form.addEventListener("input",e=>{let t=e.target;if(t.dataset.qty!==undefined||t.dataset.price!==undefined){try{if(t.dataset.qty!==undefined)cart[+t.dataset.qty].quantity=number(t.value,1);else cart[+t.dataset.price].unit_price_cents=money(t.value);$("#cart-total").textContent=br(cart.reduce((a,i)=>a+i.quantity*i.unit_price_cents,0))}catch{}}});
+document.addEventListener("click",async e=>{
+ let b=e.target.closest("button");if(!b)return;
+ if(b.dataset.tab){tab=b.dataset.tab;render();return}
+ if(b.dataset.add){let p=product(b.dataset.add);cart.push({product_id:p.id,quantity:1,unit_price_cents:p.price_cents||0});$("#cart-search").value="";$("#cart-results").innerHTML="";drawCart();return}
+ if(b.dataset.remove!==undefined){cart.splice(+b.dataset.remove,1);drawCart();return}
+ let a=b.dataset.action,id=b.dataset.id;if(!a)return;
+ if(a==="go"){tab=id;render()}else if(a==="period"){let to=today(),from=id==="month"?to.slice(0,8)+"01":offset(1-Number(id));await setPeriod(from,to)}
+ else if(a==="history"){await showHistory(id)}
+ else if(a==="followup"){try{await action("followup",{id});await refresh()}catch(e){notice(e.message)}}
+ else openModal(a,id);
+});
+$("#close").onclick=()=>dlg.close();
+form.onsubmit=async e=>{
+ e.preventDefault();const f=Object.fromEntries(new FormData(form)),submit=form.querySelector('[type="submit"]');submit.disabled=true;$("#form-error").textContent="";
+ try{
+ let a=modal,d={};
+ if(a==="product")d={name:f.name,sku:f.sku,category:f.category,price_cents:f.price?money(f.price):null};
+ if(a==="stock_in")d={product_id:f.product_id,quantity:number(f.quantity,1),cost_cents:money(f.cost),threshold:number(f.threshold),date:f.date};
+ if(a==="customer"){let {name,...p}=f;d={id:editing||null,name,profile:{...p,consent:!!p.consent}}}
+ if(["sale","order","sale_order"].includes(a)){
+  if(!cart.length)throw Error("Adicione pelo menos um produto.");
+  form.querySelectorAll("[data-qty]").forEach(t=>cart[+t.dataset.qty].quantity=number(t.value,1));
+  form.querySelectorAll("[data-price]").forEach(t=>cart[+t.dataset.price].unit_price_cents=money(t.value));
+  if(cart.some(i=>i.unit_price_cents<1))throw Error("Informe o preço de cada produto.");
+  if(a==="order"&&!f.customer_id)throw Error("Selecione a cliente.");
+  d={customer_id:f.customer_id||null,items:cart,paid_cents:money(f.paid||"0"),date:f.date,note:f.note||"",order_id:a==="sale_order"?editing:null};a=a==="order"?"order":"sale";
+ }
+ if(a==="payment")d={sale_id:editing,amount_cents:money(f.amount),date:f.date};
+ if(a==="ledger")d={kind:f.kind,description:f.description,category:f.category,amount_cents:money(f.amount),date:f.date};
+ if(a==="cancel_order"){a="cancel_order";d={id:editing}}
+ await action(a,d);dlg.close();await refresh();notice("Registro salvo.");
+ }catch(err){$("#form-error").textContent=err.message||"Não foi possível salvar."}finally{submit.disabled=false}
+};
+period={from:offset(-29),to:today()};
+const {data:{session}}=await sb.auth.getSession();
+if(!session){location.replace("/piloto/");}else{try{await refresh()}catch(e){notice(e.message||"Não foi possível abrir a gestão.");content.hidden=false;content.innerHTML='<section class="panel"><h2>Acesso à gestão</h2><p>Entre novamente no seu painel para verificar seu acesso.</p><a class="btn" href="/piloto/">Voltar ao painel</a></section>'}}
+</script>
+</body></html>
