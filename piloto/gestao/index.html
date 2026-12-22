@@ -58,7 +58,7 @@ dialog::backdrop{background:#34202c88}.dialoghead{display:flex;justify-content:s
 <nav class="topnav" aria-label="Acesso"><a href="/piloto/">Meu painel</a><a href="/piloto/?chat=1">Conversar com a IVI</a></nav></header>
 <div class="shell">
 <aside class="sidebar"><p class="eyebrow">Seu negócio</p><nav class="nav" id="nav" aria-label="Seções">
-<button data-tab="overview" aria-current="page">Visão geral</button><button data-tab="stock">Estoque e catálogo</button><button data-tab="sales">Vendas e pedidos</button><button data-tab="finance">Financeiro</button><button data-tab="cash">Compras e caixa</button><button data-tab="customers">Clientes</button><button data-tab="followups">Acompanhamentos</button>
+<button data-tab="overview" aria-current="page">Visão geral</button><button data-tab="stock">Estoque e catálogo</button><button data-tab="sales">Vendas e pedidos</button><button data-tab="finance">Financeiro</button><button data-tab="account">Conta corrente</button><button data-tab="cash">Compras e caixa</button><button data-tab="customers">Clientes</button><button data-tab="followups">Acompanhamentos</button>
 </nav></aside>
 <main><div id="status" role="status" aria-live="polite">Carregando sua gestão…</div>
 <div id="content" class="section" hidden></div></main></div>
@@ -98,7 +98,7 @@ async function refresh(){
 function render(){
  if(!state)return;
  document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===tab?"page":"false"));
- if(tab==="overview")overview();else if(tab==="stock")stock();else if(tab==="sales")sales();else if(tab==="finance")finance();else if(tab==="cash")cash();else if(tab==="customers")customers();else followups();
+ if(tab==="overview")overview();else if(tab==="stock")stock();else if(tab==="sales")sales();else if(tab==="finance")finance();else if(tab==="account")account();else if(tab==="cash")cash();else if(tab==="customers")customers();else followups();
 }
 function overview(){
  const s=state.summary,r=report.summary,net=r.gross_profit_cents-(r.sale_fee_cents||0)+r.other_income_cents-r.expenses_cents;
@@ -242,7 +242,7 @@ function openPurchaseDialog(kind,id=""){
   pf.elements.count.onchange=rebuildParts;pf.elements.first_due.onchange=rebuildParts;
   $("#purchase-parts").oninput=e=>{let t=e.target;if(t.dataset.partAmount!==undefined)purchaseParts[+t.dataset.partAmount].amount=t.value;else if(t.dataset.partDue!==undefined)purchaseParts[+t.dataset.partDue].due=t.value;else if(t.dataset.partPaid!==undefined)purchaseParts[+t.dataset.partPaid].paid=t.value;updatePartSum();};
  }else if(kind==="cash_baseline"){
-  const b=cashData?.plan?.baseline;title.textContent="Saldo inicial do caixa";
+  const b=tab==="account"?accountData?.baseline:cashData?.plan?.baseline;title.textContent="Saldo inicial do caixa";
   pf.innerHTML='<p class="muted">Informe o dinheiro disponível no início da data escolhida, antes dos movimentos desse dia. Use o saldo real que deseja acompanhar.</p>'+
    field("Data de início","date",b?.as_of||today(),"date",'required max="'+today()+'"')+
    field("Saldo inicial (R$)","amount",b?(b.amount_cents/100).toFixed(2).replace(".",","):"","text",'required inputmode="decimal"')+err+'<button class="btn primary" type="submit">Salvar saldo</button>';
@@ -277,7 +277,7 @@ pf.onsubmit=async e=>{
   else if(purchaseKind==="purchase_reschedule"){a="reschedule";d={id:purchaseEditing,date:f.date};}
   else if(purchaseKind==="purchase_cancel"){a="cancel";d={id:purchaseEditing};}
   if(a==="sale_settle")await saleRpc("settle",d);else if(a==="sale_reschedule")await saleRpc("reschedule",d);else await purchaseRpc(a,d);
-  pdlg.close();tab="cash";await refresh();notice("Registro salvo.");
+  pdlg.close();if(purchaseKind!=="cash_baseline")tab="cash";await refresh();notice("Registro salvo.");
  }catch(e){err.textContent=e.message||"Não foi possível salvar.";err.hidden=false;}finally{submit.disabled=false;}
 };
 
@@ -378,9 +378,57 @@ pf.addEventListener("click",e=>{
  if(b.dataset.saleSettle)openSaleDialog("sale_settle",b.dataset.saleSettle);else openSaleDialog("sale_reschedule",b.dataset.saleReschedule);
 });
 
+
+let accountData=null,accountSeq=0,accountPage=0,accountFilters={from:offset(-29),to:today(),kind:"all",source:"all"};
+const sourceLabel=s=>({purchase:"Compra",sale:"Venda",fee:"Taxa de venda",manual:"Lançamento manual"})[s]||"Outro";
+async function account(){
+ const seq=++accountSeq,f=accountFilters;
+ content.innerHTML='<section class="hero"><h1>Conta corrente</h1><p class="muted">Extrato dos movimentos confirmados do seu negócio.</p></section><p role="status">Carregando extrato…</p>';
+ try{
+  const data=await rpc("ivi_business_account_statement",{p_from:f.from,p_to:f.to,p_kind:f.kind,p_source:f.source,p_page:accountPage});
+  if(seq!==accountSeq||tab!=="account")return;
+  accountData=data;drawAccount();
+ }catch(e){if(seq===accountSeq&&tab==="account")content.innerHTML='<p class="notice">'+esc(e.message||"Não foi possível abrir o extrato.")+'</p>'+button("Tentar novamente","go","account");}
+}
+function drawAccount(){
+ const d=accountData,f=accountFilters,known=n=>n===null||n===undefined?"Não definido":br(n);
+ const rows=d.entries.map(x=>[
+  dateLabel(x.occurred_on),esc(x.description)+'<br><span class="muted">'+esc(x.category)+'</span>',
+  esc(sourceLabel(x.source)),x.kind==="income"?br(x.amount_cents):"—",x.kind==="expense"?br(x.amount_cents):"—",
+  x.balance_cents==null?"—":br(x.balance_cents)
+ ]);
+ const pages=Math.max(1,Math.ceil(d.count/d.page_size));
+ content.innerHTML='<section class="hero"><h1>Conta corrente</h1><p class="muted">Acompanhe o dinheiro que entrou e saiu do negócio. Compras pagas, vendas recebidas, taxas e lançamentos manuais aparecem no extrato.</p><div class="actions">'+
+  button("Nova entrada ou saída","ledger","",true)+button(d.baseline?"Ajustar saldo inicial":"Definir saldo inicial","cash_baseline")+button("Ver previsões","go","cash")+'</div></section>'+
+  panel("Saldos e movimentos",'<div class="metrics">'+metric("Saldo registrado hoje",known(d.current_cents))+metric("Saldo no início do período",known(d.opening_cents))+metric("Entradas no período",br(d.income_cents))+metric("Saídas no período",br(d.expense_cents))+metric("Saldo no fim do período",known(d.closing_cents))+'</div>'+
+  (d.baseline?'<p class="muted">Saldo inicial de '+br(d.baseline.amount_cents)+' no início de '+dateLabel(d.baseline.as_of)+'. Os saldos anteriores a essa data ficam em branco.</p>':
+  '<p class="notice">Defina o saldo disponível no início de uma data para acompanhar o saldo acumulado.</p>')+
+  '<p class="muted">Os totais acima incluem todos os movimentos do período. Os filtros abaixo alteram apenas os itens exibidos.</p>')+
+  panel("Extrato",'<form id="account-filters" class="stack"><div class="fields">'+
+  field("De","from",f.from,"date",'required max="'+today()+'"')+field("Até","to",f.to,"date",'required max="'+today()+'"')+
+  select("Tipo","kind",[["all","Todos"],["income","Entradas"],["expense","Saídas"]],f.kind)+
+  select("Origem","source",[["all","Todas"],["purchase","Compras"],["sale","Vendas"],["fee","Taxas de venda"],["manual","Manuais"]],f.source)+
+  '</div><div class="actions"><button class="btn primary" type="submit">Aplicar filtros</button>'+
+  [7,30,90,365,0].map(n=>'<button type="button" class="btn small" data-account-range="'+n+'">'+(n?n+" dias":"Todo o período")+'</button>').join("")+'</div><p id="account-error" role="alert"></p></form>'+
+  table(["Data","Descrição","Origem","Entrada","Saída","Saldo após movimento"],rows)+
+  '<div class="actions"><span class="muted">'+Number(d.count).toLocaleString("pt-BR")+' movimento(s) · Página '+(accountPage+1)+' de '+pages+'</span>'+
+  (accountPage>0?'<button type="button" class="btn small" data-account-page="'+(accountPage-1)+'">Anterior</button>':"")+
+  (accountPage+1<pages?'<button type="button" class="btn small" data-account-page="'+(accountPage+1)+'">Próxima</button>':"")+'</div>');
+ const af=$("#account-filters");
+ af.onsubmit=e=>{
+  e.preventDefault();const v=Object.fromEntries(new FormData(af));
+  if(!v.from||!v.to||v.from>v.to||v.to>today()){$("#account-error").textContent="Confira as datas do período.";return;}
+  accountFilters=v;accountPage=0;account();
+ };
+ content.querySelectorAll("[data-account-range]").forEach(b=>b.onclick=()=>{
+  const n=Number(b.dataset.accountRange);accountFilters={...accountFilters,from:n?offset(1-n):"1900-01-01",to:today()};accountPage=0;account();
+ });
+ content.querySelectorAll("[data-account-page]").forEach(b=>b.onclick=()=>{accountPage=Number(b.dataset.accountPage);account();});
+}
+
 function finance(){
  const rows=state.ledger.map(l=>[dateLabel(l.occurred_on),esc(l.description),esc(l.category),l.kind==="income"?tag("Entrada","ok"):tag("Saída","warn"),br(l.amount_cents)]);
- content.innerHTML='<section class="hero"><h1>Financeiro</h1><p class="muted">Registre entradas e saídas extras. Vendas recebidas e parcelas de compras confirmadas entram no caixa nas datas registradas.</p><div class="actions">'+button("Nova entrada ou saída","ledger","",true)+'</div></section>'+panel("Movimentações recentes",table(["Data","Descrição","Categoria","Tipo","Valor"],rows))+
+ content.innerHTML='<section class="hero"><h1>Financeiro</h1><p class="muted">Registre entradas e saídas extras. Vendas recebidas e parcelas de compras confirmadas entram no caixa nas datas registradas.</p><div class="actions">'+button("Nova entrada ou saída","ledger","",true)+'</div></section>'+panel("Conta corrente",'<p class="muted">Consulte o extrato completo com saldos acumulados, filtros e origem dos movimentos.</p>'+button("Abrir conta corrente","go","account"))+
  panel("Simulador de pedido e lucro",'<p class="muted">Planeje seu pedido pelo lucro bruto que as vendas podem gerar. O desconto depende do total de produtos elegíveis a preço de referência da The Look.</p><p class="muted">A estimativa considera revenda integral nesse preço. Frete, taxas, despesas, descontos às clientes e produtos não vendidos podem reduzir o resultado.</p><form id="sim-form" class="stack">'+field("Valor dos produtos no pedido antes do desconto (R$)","amount","1.900,00","text",'required inputmode="decimal"')+
  '<details><summary>Montar pedido com o catálogo The Look</summary><div class="stack"><label>Buscar produto<input id="sim-search" placeholder="Nome do produto"></label><label>Produto da edição atual<select id="sim-product"></select></label><label>Quantidade<input id="sim-qty" type="number" min="1" max="10000" value="1"></label><button type="button" class="btn" id="sim-add">Adicionar ao pedido</button><div id="sim-items"></div></div></details></form><div id="sim-result" aria-live="polite"></div><div id="sim-tiers"></div>');
  const sim=$("#sim-form"),amount=sim.elements.amount,items=[];let timer,sequence=0;
@@ -435,7 +483,7 @@ function openModal(kind,id=""){
  '<label>Buscar produto<input id="cart-search" placeholder="Nome ou código" autocomplete="off"></label><div id="cart-results" class="search-results"></div><div id="cart-lines"></div>'+
  (kind==="order"?'<p class="notice">Um lembrete para revisar este pedido será criado na Agenda amanhã às 9h. Os avisos dependem das notificações habilitadas.</p>'+area("Observações","note"):salePaymentFields());
  }
- if(kind==="payment"){title="Receber pagamento";let s=state.sales.find(x=>x.id===id);body='<p class="notice">Saldo a receber '+br(s.revenue_cents-s.paid_cents)+'</p>'+field("Valor recebido (R$)","amount","","text",'required inputmode="decimal"')+field("Data","date",today(),"date","required")}
+ if(kind==="payment"){title="Receber pagamento";let s=state.sales.find(x=>x.id===id);body='<p class="notice">Saldo a receber '+br(s.revenue_cents-s.paid_cents)+'</p>'+field("Valor recebido (R$)","amount","","text",'required inputmode="decimal"')+field("Data","date",today(),"date",'required max="'+today()+'"')}
  if(kind==="ledger"){title="Lançamento financeiro";body=select("Tipo","kind",[["income","Entrada"],["expense","Saída"]])+field("Descrição","description","","text","required")+field("Categoria","category","Outros")+field("Valor (R$)","amount","","text",'required inputmode="decimal"')+field("Data","date",today(),"date","required")}
  if(kind==="cancel_order"){title="Cancelar pedido";body='<p>Deseja cancelar este pedido pendente?</p>'}
  dlg.dataset.kind=kind;$("#dialog-title").textContent=title;
