@@ -47,7 +47,7 @@ dialog{border:1px solid var(--line);border-radius:20px;padding:20px;width:min(56
 dialog::backdrop{background:#34202c88}.dialoghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.dialoghead h2{font-size:2rem}
 .close{border:0;background:var(--soft);color:var(--berry);border-radius:50%;width:34px;height:34px;font-size:1.25rem}
 .lineitem{display:grid;grid-template-columns:minmax(0,1fr) 62px 96px 34px;gap:5px;align-items:center;border-bottom:1px solid var(--line);padding:7px 0;font-size:.84rem}
-.lineitem input{padding:6px}.search-results{max-height:170px;overflow:auto;display:grid;gap:3px}.search-results button{border:1px solid var(--line);background:#fff;text-align:left;border-radius:7px;padding:7px;color:var(--berry)}
+.purchase-line{border:1px solid var(--line);border-radius:12px;padding:10px}.purchase-entry{border-bottom:1px solid var(--line);padding:10px 0}.purchase-entry summary{cursor:pointer}.lineitem input{padding:6px}.search-results{max-height:170px;overflow:auto;display:grid;gap:3px}.search-results button{border:1px solid var(--line);background:#fff;text-align:left;border-radius:7px;padding:7px;color:var(--berry)}
 [hidden]{display:none!important}
 @media(max-width:800px){.shell{grid-template-columns:1fr;gap:12px;margin:12px auto;padding:0 12px}.sidebar{position:static;padding:8px;border-radius:13px}.sidebar .eyebrow{display:none}.nav{display:flex;overflow:auto;margin:0;gap:4px}.nav button{white-space:nowrap;padding:8px 10px;font-size:.82rem}.top{padding:8px 12px}.topnav{gap:8px}.brand img{width:37px;height:37px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:13px}.hero{padding:18px}.fields{grid-template-columns:1fr}.lineitem{grid-template-columns:minmax(0,1fr) 52px 78px 30px}}
 @media(max-width:410px){.topnav a{font-size:.75rem}.metric{padding:10px}}
@@ -58,10 +58,11 @@ dialog::backdrop{background:#34202c88}.dialoghead{display:flex;justify-content:s
 <nav class="topnav" aria-label="Acesso"><a href="/piloto/">Meu painel</a><a href="/piloto/?chat=1">Conversar com a IVI</a></nav></header>
 <div class="shell">
 <aside class="sidebar"><p class="eyebrow">Seu negócio</p><nav class="nav" id="nav" aria-label="Seções">
-<button data-tab="overview" aria-current="page">Visão geral</button><button data-tab="stock">Estoque e catálogo</button><button data-tab="sales">Vendas e pedidos</button><button data-tab="finance">Financeiro</button><button data-tab="customers">Clientes</button><button data-tab="followups">Acompanhamentos</button>
+<button data-tab="overview" aria-current="page">Visão geral</button><button data-tab="stock">Estoque e catálogo</button><button data-tab="sales">Vendas e pedidos</button><button data-tab="finance">Financeiro</button><button data-tab="cash">Compras e caixa</button><button data-tab="customers">Clientes</button><button data-tab="followups">Acompanhamentos</button>
 </nav></aside>
 <main><div id="status" role="status" aria-live="polite">Carregando sua gestão…</div>
 <div id="content" class="section" hidden></div></main></div>
+<dialog id="purchase-dialog"><div class="dialoghead"><h2 id="purchase-title"></h2><button class="close" type="button" id="purchase-close" aria-label="Fechar">×</button></div><form id="purchase-form" class="stack"></form></dialog>
 <dialog id="dialog"><div class="dialoghead"><h2 id="dialog-title"></h2><button class="close" type="button" id="close" aria-label="Fechar">×</button></div><form id="form" class="stack"></form></dialog>
 <script type="module">
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.95.3";
@@ -97,27 +98,27 @@ async function refresh(){
 function render(){
  if(!state)return;
  document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===tab?"page":"false"));
- if(tab==="overview")overview();else if(tab==="stock")stock();else if(tab==="sales")sales();else if(tab==="finance")finance();else if(tab==="customers")customers();else followups();
+ if(tab==="overview")overview();else if(tab==="stock")stock();else if(tab==="sales")sales();else if(tab==="finance")finance();else if(tab==="cash")cash();else if(tab==="customers")customers();else followups();
 }
 function overview(){
- const s=state.summary,r=report.summary,net=r.gross_profit_cents+r.other_income_cents-r.expenses_cents;
+ const s=state.summary,r=report.summary,net=r.gross_profit_cents-(r.sale_fee_cents||0)+r.other_income_cents-r.expenses_cents;
  const max=Math.max(1,...report.days.map(x=>x.revenue_cents));
  const bars=report.days.map(x=>'<div class="bar" style="height:'+Math.max(2,Math.round(x.revenue_cents/max*100))+'%" title="'+esc(dateLabel(x.report_date)+' · '+br(x.revenue_cents))+'"></div>').join("");
  const low=state.products.filter(p=>p.quantity<=p.threshold&&p.stock_cost_cents>=0&&p.quantity!==undefined&&p._tracked);
  const realLow=state.products.filter(p=>p.tracked===true&&p.quantity<=p.threshold);
  content.innerHTML='<section class="hero"><p class="eyebrow">Gestão do negócio</p><h1>Seu negócio em números</h1><p class="muted">Acompanhe vendas, dinheiro em caixa, produtos e clientes em um só lugar.</p><div class="actions">'+button("Registrar venda","sale","",true)+button("Entrada de estoque","stock_in")+button("Cadastrar cliente","customer")+'</div></section>'+
  '<div class="panel stack"><div class="row"><h2>Período</h2><div class="actions" style="margin:0">'+button("7 dias","period","7")+button("30 dias","period","30")+button("Este mês","period","month")+'</div></div><form id="period-form" class="fields">'+field("De","from",period.from,"date","required")+field("Até","to",period.to,"date","required")+'<button class="btn" type="submit">Atualizar período</button></form></div>'+
- '<div class="metrics">'+metric("Faturamento no período",br(r.revenue_cents))+metric("Lucro bruto nas vendas",br(r.gross_profit_cents))+metric("Resultado estimado",br(net))+metric("Entradas de caixa",br(r.cash_in_cents))+metric("Saídas de caixa",br(r.cash_out_cents))+metric("A receber (total)",br(s.receivable_cents))+'</div>'+
+ '<div class="metrics">'+metric("Faturamento no período",br(r.revenue_cents))+metric("Lucro bruto nas vendas",br(r.gross_profit_cents))+metric("Taxas de venda",br(r.sale_fee_cents||0))+metric("Resultado estimado",br(net))+metric("Entradas de caixa",br(r.cash_in_cents))+metric("Saídas de caixa",br(r.cash_out_cents))+metric("A receber (total)",br(s.receivable_cents))+'</div>'+
  panel("Vendas por dia",'<div class="chart" role="img" aria-label="Faturamento diário no período">'+bars+'</div><p class="legend">'+dateLabel(period.from)+' a '+dateLabel(period.to)+'</p>')+
  panel("Atenção ao estoque",'<p class="muted">'+s.low_stock+' produto(s) no limite de alerta. '+s.pending_orders+' pedido(s) pendente(s).</p><div class="actions">'+button("Ver estoque","go","stock")+button("Ver pedidos","go","sales")+'</div>')+
- panel("Entenda seus números",'<p>Faturamento é o valor das vendas. Lucro bruto é o faturamento menos o custo dos produtos vendidos. O resultado estimado desconta as despesas operacionais e soma outras receitas. Entradas e saídas mostram o dinheiro efetivamente movimentado.</p>');
+ panel("Entenda seus números",'<p>Faturamento é o valor das vendas. Lucro bruto é o faturamento menos o custo dos produtos vendidos. O resultado estimado desconta as taxas de venda e as despesas operacionais e soma outras receitas. Entradas e saídas mostram o dinheiro efetivamente movimentado.</p>');
  $("#period-form").onsubmit=async e=>{e.preventDefault();let f=new FormData(e.currentTarget);await setPeriod(f.get("from"),f.get("to"))};
 }
 async function setPeriod(from,to){try{if(!from||!to||from>to)throw Error("Selecione um período válido.");let r=await rpc("ivi_business_report",{p_from:from,p_to:to});period={from,to};report=r;render();notice("")}catch(e){notice(e.message)}}
 function stock(){
  const tracked=state.products.filter(p=>p.tracked===true);
  const rows=tracked.map(p=>[esc(p.name)+'<br><span class="muted">'+esc(p.sku)+'</span>',esc(p.quantity),br(p.stock_cost_cents),p.quantity<=p.threshold?tag(p.quantity===0?"Zerado":"Baixo","warn"):tag("Regular","ok"),button("Entrada","stock_in",p.id)]);
- content.innerHTML='<section class="hero"><h1>Estoque e catálogo</h1><p class="muted">Escolha produtos da The Look ou cadastre seus próprios itens. Entradas registram quantidade e custo pago.</p><div class="actions">'+button("Entrada de estoque","stock_in","",true)+button("Produto próprio","product")+'</div></section>'+
+ content.innerHTML='<section class="hero"><h1>Estoque e catálogo</h1><p class="muted">Escolha produtos da The Look ou cadastre seus próprios itens. Registre a compra, a chegada dos produtos e as parcelas nas datas de cada evento.</p><div class="actions">'+button("Entrada de estoque","stock_in","",true)+button("Produto próprio","product")+button("Compras e parcelas","go","cash")+'</div></section>'+
  panel("Meu estoque",table(["Produto","Qtd.","Custo em estoque","Situação","Ação"],rows))+
  panel("Catálogo The Look",'<p class="muted">Produtos extraídos da revista disponível na biblioteca. Confira nome, variante e preço na edição indicada antes de usar.</p>'+(state.catalog_status==="running"||state.catalog_status==="pending"?'<p class="notice">A edição está sendo processada.</p>':state.catalog_status==="error"?'<p class="notice">Algumas páginas precisam ser reprocessadas.</p>':'')+'<div class="actions">'+button("Atualizar catálogo","reload_catalog")+'</div><label>Buscar por nome ou código<input id="catalog-search" placeholder="Ex. batom ou código"></label><div id="catalog-list"></div>');
  const draw=()=>{let q=$("#catalog-search").value.toLocaleLowerCase("pt-BR"),list=state.products.filter(p=>!p.owner_id&&p.source_id===state.catalog_source_id&&(!q||(p.name+" "+p.sku).toLocaleLowerCase("pt-BR").includes(q)));
@@ -125,13 +126,261 @@ function stock(){
  $("#catalog-search").oninput=draw;draw();
 }
 function sales(){
- const rows=state.sales.map(s=>[dateLabel(s.sold_on),esc(customerName(s.customer_id)),br(s.revenue_cents),br(s.revenue_cents-s.cost_cents),br(s.revenue_cents-s.paid_cents),s.paid_cents<s.revenue_cents?button("Receber","payment",s.id):tag("Pago","ok")]);
+ const rows=state.sales.map(s=>[dateLabel(s.sold_on),esc(customerName(s.customer_id)),br(s.revenue_cents),br(s.revenue_cents-s.cost_cents),
+  s.payment_method?br(s.fee_cents):"Não informadas",s.payment_method?br(s.revenue_cents-s.cost_cents-s.fee_cents):"—",br(s.revenue_cents-s.paid_cents),
+  s.payment_method?button("Recebimentos","sale_schedule",s.id):s.paid_cents<s.revenue_cents?button("Receber","payment",s.id):tag("Pago","ok")]);
  const orders=state.orders.map(o=>[esc(customerName(o.customer_id)),esc(o.items.map(i=>i.quantity+" × "+i.name).join(", ")),tag(({pending:"Pendente",fulfilled:"Concluído",cancelled:"Cancelado"})[o.state],o.state==="pending"?"warn":"ok"),o.state==="pending"?button("Concluir","sale_order",o.id)+button("Cancelar","cancel_order",o.id):"—"]);
- content.innerHTML='<section class="hero"><h1>Vendas e pedidos</h1><p class="muted">Pedidos pendentes ficam no histórico e geram um lembrete na Agenda para amanhã às 9h. Ao concluir uma venda, o estoque é baixado e o lucro bruto é calculado pelo custo registrado.</p><div class="actions">'+button("Registrar venda","sale","",true)+button("Pedido pendente","order")+'</div></section>'+panel("Pedidos",table(["Cliente","Itens","Situação","Ações"],orders))+panel("Vendas recentes",table(["Data","Cliente","Faturamento","Lucro bruto","A receber","Ação"],rows));
+ content.innerHTML='<section class="hero"><h1>Vendas e pedidos</h1><p class="muted">Na venda, o estoque é baixado pelo custo registrado. As taxas reduzem o resultado da venda e os recebimentos entram no caixa nas datas confirmadas.</p><div class="actions">'+button("Registrar venda","sale","",true)+button("Pedido pendente","order")+'</div></section>'+
+  panel("Pedidos",table(["Cliente","Itens","Situação","Ações"],orders))+panel("Vendas recentes",table(["Data","Cliente","Faturamento","Lucro bruto","Taxas","Após taxas","A receber","Ação"],rows))+(state.sales.some(s=>!s.payment_method)?'<p class="notice">Vendas antigas podem não ter taxas registradas. Confira os lançamentos anteriores antes de usar o resultado como lucro final.</p>':"");
 }
+
+let cashData=null,cashSequence=0,cashDays=90,purchaseLines=[],purchaseParts=[],purchaseKind="",purchaseEditing="";
+const pdlg=$("#purchase-dialog"),pf=$("#purchase-form");
+async function purchaseRpc(action,data={}){
+ return rpc("ivi_business_purchase_action",{p_action:action,p_data:["list","cash"].includes(action)?data:{...data,request_id:crypto.randomUUID()}});
+}
+const payMethod=m=>({pix:"Pix",cash:"Dinheiro",card:"Cartão",boleto:"Boleto",other:"Outro"})[m]||m;
+async function cash(){
+ const seq=++cashSequence;
+ content.innerHTML='<section class="hero"><h1>Compras e caixa</h1><p class="muted">Acompanhe entregas, parcelas, taxas e recebimentos das vendas.</p></section><p role="status">Carregando compras e previsão…</p>';
+ try{
+  const [list,plan,receipts]=await Promise.all([purchaseRpc("list"),purchaseRpc("cash",{through:offset(cashDays)}),saleRpc("due",{through:offset(cashDays)})]);
+  if(seq!==cashSequence||tab!=="cash")return;
+  cashData={purchases:list.purchases,plan,receipts};drawCash();
+ }catch(e){if(seq===cashSequence&&tab==="cash")content.innerHTML='<p class="notice">'+esc(e.message)+'</p>'+button("Tentar novamente","go","cash");}
+}
+function drawCash(){
+ const p=cashData.plan,receipts=cashData.receipts,has=p.actual_balance_cents!=null;
+ const months=new Map();
+ for(const m of p.months)months.set(m.month_start,{out:m.outgoing_cents,inc:0});
+ for(const m of receipts.months){let x=months.get(m.month_start)||{out:0,inc:0};x.inc=m.net_cents;months.set(m.month_start,x);}
+ const monthRows=[...months.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([m,v])=>[esc(m.slice(0,7).split("-").reverse().join("/")),br(v.inc),br(v.out),br(v.inc-v.out)]);
+ const due=p.due.map(i=>[dateLabel(i.due_on),esc(i.purchase_ref),br(i.amount_cents),i.due_on<p.today?tag("Vencida","warn"):tag("Prevista","ok"),button("Confirmar pagamento","purchase_pay",i.id)+button("Alterar vencimento","purchase_reschedule",i.id)]);
+ const incoming=receipts.installments.map(i=>[dateLabel(i.due_on),esc(i.sale_id.slice(0,8)),br(i.gross_cents),br(i.fee_estimated_cents),br(i.gross_cents-i.fee_estimated_cents),button("Confirmar recebimento","sale_settle",i.id)+button("Alterar data","sale_reschedule",i.id)]);
+ const buys=cashData.purchases.map(b=>{
+  const labels={pending:"Aguardando entrega",received:"Recebida",cancelled:"Cancelada"};
+  const parts=b.installments.map(i=>[esc(i.number)+"ª",dateLabel(i.due_on),br(i.amount_cents),i.paid_on?"Paga em "+dateLabel(i.paid_on):"Em aberto",i.paid_on||b.state==="cancelled"?"":button("Pagar","purchase_pay",i.id)+button("Vencimento","purchase_reschedule",i.id)]);
+  const goods=b.items.map(i=>esc(i.quantity)+" × "+esc(i.name)+" · custo "+br(i.cost_cents)).join("<br>");
+  const canCancel=b.state==="pending"&&!b.installments.some(i=>i.paid_on);
+  return '<details class="purchase-entry"><summary><strong>Compra '+esc(b.id.slice(0,8))+'</strong> · '+dateLabel(b.ordered_on)+' · '+br(b.total_cents)+' · '+esc(labels[b.state])+'</summary><div class="stack"><p>'+esc(payMethod(b.payment_method))+' · '+(b.received_on?"Recebida em "+dateLabel(b.received_on):b.expected_on?"Entrega prevista em "+dateLabel(b.expected_on):"Entrega não confirmada")+'</p><p>'+goods+'</p>'+(b.note?'<p class="muted">'+esc(b.note)+'</p>':"")+table(["Parcela","Vencimento","Valor","Situação","Ações"],parts)+
+   (b.state==="pending"?'<div class="actions">'+button("Confirmar recebimento","purchase_receive",b.id,true)+(canCancel?button("Cancelar compra","purchase_cancel",b.id):"")+'</div>':"")+'</div></details>';
+ }).join("");
+ content.innerHTML='<section class="hero"><h1>Compras e caixa</h1><p class="muted">A entrada no estoque acontece na entrega. Pagamentos e recebimentos movimentam o caixa quando confirmados.</p><div class="actions">'+button("Registrar compra","stock_in","",true)+button("Definir saldo inicial","cash_baseline")+'</div></section>'+
+ panel("Previsão de caixa",'<div class="actions">'+[30,90,180,365].map(n=>'<button class="btn '+(cashDays===n?"primary":"small")+'" type="button" data-cash-days="'+n+'">'+n+' dias</button>').join("")+'</div>'+
+  '<p class="muted">Até '+dateLabel(p.through)+'. Parcelas vencidas entram na previsão imediata.</p><div class="metrics">'+
+  metric("Saldo registrado hoje",has?br(p.actual_balance_cents):"Não definido")+metric("A receber após taxas",br(receipts.net_cents))+metric("Parcelas a pagar",br(p.pending_cents))+metric("Saldo projetado",has?br(p.projected_balance_cents):"Não definido")+metric("Saldo sem novos recebimentos",has?br(p.conservative_balance_cents):"Não definido")+'</div>'+
+  (!has?'<p class="notice">Defina o saldo disponível no início de uma data para projetar o caixa.</p>':p.conservative_balance_cents<0?'<p class="notice">Sem novos recebimentos, faltariam '+br(-p.conservative_balance_cents)+' para as parcelas. Confira a reserva e as datas previstas.</p>':'<p class="muted">Saldo inicial de '+br(p.baseline.amount_cents)+' em '+dateLabel(p.baseline.as_of)+'. Recebimentos previstos podem atrasar. O saldo sem novos recebimentos é a projeção conservadora.</p>')+
+  '<h3>Movimentos previstos por mês</h3>'+table(["Mês","Entradas líquidas","Saídas","Diferença"],monthRows))+
+ panel("Recebimentos de vendas previstos",table(["Data","Venda","Bruto","Taxa","Líquido","Ações"],incoming))+
+ panel("Parcelas de compras a pagar",table(["Vencimento","Compra","Valor","Situação","Ações"],due))+
+ panel("Compras e entregas",buys||'<p class="empty">Nenhuma compra registrada neste formato.</p>')+
+ panel("Lucro e dinheiro em caixa",'<p>O caixa recebe o valor da venda menos a taxa. O lucro bruto desconta o custo do produto e o resultado após taxas também desconta as tarifas da venda.</p><p class="muted">Exemplo · custo de R$ 20, venda de R$ 30 e taxa de R$ 2 resultam em R$ 28 no caixa e R$ 8 após custo e taxa, antes das demais despesas.</p>');
+}
+content.addEventListener("click",e=>{const b=e.target.closest("[data-cash-days]");if(b){cashDays=Number(b.dataset.cashDays);cash();}});
+function plusMonths(iso,n){
+ const [y,m,d]=iso.split("-").map(Number);const first=new Date(Date.UTC(y,m-1+n,1));
+ const last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+ first.setUTCDate(Math.min(d,last));return first.toISOString().slice(0,10);
+}
+const pTotal=()=>purchaseLines.reduce((a,i)=>a+money(i.cost||"0"),0);
+function drawPurchaseLines(){
+ $("#purchase-lines").innerHTML=purchaseLines.map((i,n)=>'<div class="purchase-line stack"><div class="row"><strong>'+esc(i.name)+'</strong><button type="button" class="btn small" data-p-remove="'+n+'">Remover</button></div><div class="fields">'+
+ '<label>Quantidade<input type="number" min="1" max="100000" data-p-qty="'+n+'" value="'+i.quantity+'" required></label>'+
+ '<label>Custo total deste item (R$)<input inputmode="decimal" data-p-cost="'+n+'" value="'+esc(i.cost)+'" required></label>'+
+ '<label>Alertar estoque ao atingir<input type="number" min="0" max="100000" data-p-threshold="'+n+'" value="'+i.threshold+'" required></label></div></div>').join("")||'<p class="muted">Adicione os produtos da compra.</p>';
+ updatePurchaseTotal(true);
+}
+function updatePurchaseTotal(rebuild=false){
+ let total;try{total=pTotal()}catch{total=0}
+ $("#purchase-total").textContent=br(total);
+ if(rebuild)rebuildParts();else updatePartSum();
+}
+function rebuildParts(){
+ const count=Number(pf.elements.count?.value||1),first=pf.elements.first_due?.value;let total=0;try{total=pTotal()}catch{}
+ purchaseParts=[];
+ if(!first||!Number.isInteger(count)||count<1||count>24||total<count){$("#purchase-parts").innerHTML='<p class="muted">Informe o custo dos produtos, a quantidade de parcelas e o primeiro vencimento.</p>';$("#parts-sum").textContent="";return;}
+ const base=Math.floor(total/count);
+ purchaseParts=Array.from({length:count},(_,n)=>({due:plusMonths(first,n),amount:((n===count-1?total-base*(count-1):base)/100).toFixed(2).replace(".",","),paid:""}));
+ $("#purchase-parts").innerHTML=purchaseParts.map((i,n)=>'<div class="purchase-line stack"><strong>Parcela '+(n+1)+'</strong><div class="fields">'+
+ '<label>Valor (R$)<input data-part-amount="'+n+'" inputmode="decimal" value="'+esc(i.amount)+'" required></label>'+
+ '<label>Vencimento<input data-part-due="'+n+'" type="date" value="'+i.due+'" required></label>'+
+ '<label>Data em que foi paga, se já paga<input data-part-paid="'+n+'" type="date" max="'+today()+'"></label></div></div>').join("");
+ updatePartSum();
+}
+function updatePartSum(){
+ let total=0,parts=0;try{total=pTotal();parts=purchaseParts.reduce((a,i)=>a+money(i.amount),0)}catch{}
+ $("#parts-sum").textContent="Soma das parcelas "+br(parts)+" · Total da compra "+br(total)+(parts!==total?" · Ajuste a diferença de "+br(Math.abs(total-parts)):"");
+}
+function drawPurchaseOptions(){
+ const q=$("#purchase-search").value.toLocaleLowerCase("pt-BR"),matches=state.products.filter(p=>(p.name+" "+p.sku).toLocaleLowerCase("pt-BR").includes(q)&&!purchaseLines.some(i=>i.id===p.id)).slice(0,100);
+ $("#purchase-product").innerHTML='<option value="">Selecione um produto</option>'+matches.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.sku)+'</option>').join("");
+}
+function openPurchaseDialog(kind,id=""){
+ purchaseKind=kind;purchaseEditing=id;$("#purchase-title").textContent="";
+ const title=$("#purchase-title"),err='<p id="purchase-error" role="alert" class="notice" hidden></p>';
+ if(kind==="stock_in"){
+  title.textContent="Registrar compra de estoque";purchaseLines=[];purchaseParts=[];
+  if(id){const p=state.products.find(x=>x.id===id);if(p)purchaseLines.push({id:p.id,name:p.name,quantity:1,cost:"",threshold:p.threshold??2});}
+  pf.innerHTML='<p class="muted">Informe o custo efetivo de compra de cada item. O preço de revenda da revista permanece como referência.</p>'+
+   field("Data do pedido","ordered_on",today(),"date",'required max="'+today()+'"')+
+   '<label class="check"><input type="checkbox" name="received" checked> Os produtos já chegaram</label>'+
+   '<div id="receipt-fields">'+field("Data do recebimento","received_on",today(),"date",'required max="'+today()+'"')+'</div>'+
+   '<div id="expected-fields" hidden>'+field("Entrega prevista (opcional)","expected_on","","date")+'</div>'+
+   '<h3>Produtos</h3><label>Buscar produto<input id="purchase-search" placeholder="Nome ou código"></label><label>Produto<select id="purchase-product"></select></label>'+
+   '<button class="btn" type="button" id="purchase-add">Adicionar produto</button><div id="purchase-lines" class="stack"></div><p>Custo total da compra <strong id="purchase-total"></strong></p>'+
+   '<label>Forma de pagamento<select name="method" required><option value="">Selecione</option><option value="card">Cartão</option><option value="pix">Pix</option><option value="cash">Dinheiro</option><option value="boleto">Boleto</option><option value="other">Outro</option></select></label>'+
+   '<div class="fields">'+field("Quantidade de parcelas","count","1","number",'required min="1" max="24"')+field("Primeiro vencimento","first_due","","date","required")+'</div>'+
+   '<p class="muted">Confira as datas e os valores com a fatura. Alterar o custo, a quantidade de parcelas ou o primeiro vencimento recalcula o plano sugerido.</p>'+
+   '<div id="purchase-parts" class="stack"></div><p id="parts-sum" class="muted"></p>'+area("Observações (opcional)","note")+err+
+   '<button class="btn primary" type="submit">Salvar compra</button>';
+  drawPurchaseOptions();drawPurchaseLines();
+  $("#purchase-search").oninput=drawPurchaseOptions;
+  $("#purchase-add").onclick=()=>{const p=state.products.find(x=>x.id===$("#purchase-product").value);if(!p||purchaseLines.some(i=>i.id===p.id)||purchaseLines.length>=100)return;purchaseLines.push({id:p.id,name:p.name,quantity:1,cost:"",threshold:p.threshold??2});drawPurchaseLines();drawPurchaseOptions();};
+  $("#purchase-lines").onclick=e=>{const b=e.target.closest("[data-p-remove]");if(!b)return;purchaseLines.splice(Number(b.dataset.pRemove),1);drawPurchaseLines();drawPurchaseOptions();};
+  $("#purchase-lines").oninput=e=>{let t=e.target;if(t.dataset.pQty!==undefined)purchaseLines[+t.dataset.pQty].quantity=Number(t.value);else if(t.dataset.pCost!==undefined){purchaseLines[+t.dataset.pCost].cost=t.value;updatePurchaseTotal(true);}else if(t.dataset.pThreshold!==undefined)purchaseLines[+t.dataset.pThreshold].threshold=Number(t.value);};
+  pf.elements.received.onchange=()=>{$("#receipt-fields").hidden=!pf.elements.received.checked;pf.elements.received_on.disabled=!pf.elements.received.checked;$("#expected-fields").hidden=pf.elements.received.checked;};
+  pf.elements.count.onchange=rebuildParts;pf.elements.first_due.onchange=rebuildParts;
+  $("#purchase-parts").oninput=e=>{let t=e.target;if(t.dataset.partAmount!==undefined)purchaseParts[+t.dataset.partAmount].amount=t.value;else if(t.dataset.partDue!==undefined)purchaseParts[+t.dataset.partDue].due=t.value;else if(t.dataset.partPaid!==undefined)purchaseParts[+t.dataset.partPaid].paid=t.value;updatePartSum();};
+ }else if(kind==="cash_baseline"){
+  const b=cashData?.plan?.baseline;title.textContent="Saldo inicial do caixa";
+  pf.innerHTML='<p class="muted">Informe o dinheiro disponível no início da data escolhida, antes dos movimentos desse dia. Use o saldo real que deseja acompanhar.</p>'+
+   field("Data de início","date",b?.as_of||today(),"date",'required max="'+today()+'"')+
+   field("Saldo inicial (R$)","amount",b?(b.amount_cents/100).toFixed(2).replace(".",","):"","text",'required inputmode="decimal"')+err+'<button class="btn primary" type="submit">Salvar saldo</button>';
+ }else if(kind==="purchase_receive"){
+  title.textContent="Confirmar recebimento";pf.innerHTML='<p>Os produtos serão adicionados ao estoque nesta data.</p>'+field("Data da chegada","date",today(),"date",'required max="'+today()+'"')+err+'<button class="btn primary" type="submit">Confirmar entrada no estoque</button>';
+ }else if(kind==="purchase_pay"){
+  const i=cashData?.purchases.flatMap(b=>b.installments).find(x=>x.id===id)||cashData?.plan.due.find(x=>x.id===id);
+  title.textContent="Confirmar pagamento";pf.innerHTML='<p>Parcela '+esc(i?.number||"")+' · '+br(i?.amount_cents||0)+'. O caixa terá uma saída nesta data.</p>'+field("Data efetiva do pagamento","date",today(),"date",'required max="'+today()+'"')+err+'<button class="btn primary" type="submit">Confirmar pagamento</button>';
+ }else if(kind==="purchase_reschedule"){
+  const i=cashData?.purchases.flatMap(b=>b.installments).find(x=>x.id===id)||cashData?.plan.due.find(x=>x.id===id);
+  title.textContent="Alterar vencimento";pf.innerHTML=field("Novo vencimento","date",i?.due_on||today(),"date","required")+err+'<button class="btn primary" type="submit">Salvar vencimento</button>';
+ }else if(kind==="purchase_cancel"){
+  title.textContent="Cancelar compra";pf.innerHTML='<p>Cancelar esta compra pendente? As parcelas previstas serão retiradas do fluxo.</p>'+err+'<button class="btn primary" type="submit">Confirmar cancelamento</button>';
+ }
+ pdlg.showModal();
+}
+$("#purchase-close").onclick=()=>pdlg.close();
+pf.onsubmit=async e=>{
+ e.preventDefault();const submit=pf.querySelector('[type="submit"]'),err=$("#purchase-error");submit.disabled=true;err.hidden=true;
+ try{
+  const f=Object.fromEntries(new FormData(pf));let a,d={};
+  if(purchaseKind==="stock_in"){
+   if(!purchaseLines.length||purchaseLines.some(i=>!i.cost||!Number.isInteger(i.quantity)||i.quantity<1||!Number.isInteger(i.threshold)||i.threshold<0))throw Error("Confira os produtos, quantidades e custos.");
+   if(!purchaseParts.length||purchaseParts.reduce((v,i)=>v+money(i.amount),0)!==pTotal())throw Error("A soma das parcelas deve ser igual ao custo da compra.");
+   a="create";d={ordered_on:f.ordered_on,received_on:f.received?f.received_on:null,expected_on:f.received?null:f.expected_on||null,payment_method:f.method,note:f.note,
+    items:purchaseLines.map(i=>({product_id:i.id,quantity:i.quantity,cost_cents:money(i.cost),threshold:i.threshold})),
+    installments:purchaseParts.map(i=>({amount_cents:money(i.amount),due_on:i.due,paid_on:i.paid||null}))};
+  }else if(purchaseKind==="cash_baseline"){
+   const s=String(f.amount).trim(),negative=s.startsWith("-");a="baseline";d={date:f.date,amount_cents:money(negative?s.slice(1):s)*(negative?-1:1)};
+  }else if(purchaseKind==="purchase_receive"){a="receive";d={id:purchaseEditing,date:f.date};}
+  else if(purchaseKind==="purchase_pay"){a="pay";d={id:purchaseEditing,date:f.date};}
+  else if(purchaseKind==="purchase_reschedule"){a="reschedule";d={id:purchaseEditing,date:f.date};}
+  else if(purchaseKind==="purchase_cancel"){a="cancel";d={id:purchaseEditing};}
+  if(a==="sale_settle")await saleRpc("settle",d);else if(a==="sale_reschedule")await saleRpc("reschedule",d);else await purchaseRpc(a,d);
+  pdlg.close();tab="cash";await refresh();notice("Registro salvo.");
+ }catch(e){err.textContent=e.message||"Não foi possível salvar.";err.hidden=false;}finally{submit.disabled=false;}
+};
+
+
+let salePlan=[],saleScheduleCache=new Map();
+async function saleRpc(action,data={}){
+ return rpc("ivi_business_sale_action",{p_action:action,p_data:["due","schedule"].includes(action)?data:{...data,request_id:crypto.randomUUID()}});
+}
+function salePaymentFields(){
+ return '<h3>Pagamento da cliente</h3>'+field("Data da venda","date",today(),"date",'required max="'+today()+'"')+
+  '<label>Forma de pagamento<select name="sale_method" required><option value="pix">Pix</option><option value="cash">Dinheiro</option><option value="card">Cartão</option><option value="other">Outro</option></select></label>'+
+  '<div class="fields">'+field("Taxa percentual total (%)","sale_rate","0","text",'required inputmode="decimal"')+field("Tarifa fixa total (R$)","sale_fixed","0,00","text",'required inputmode="decimal"')+
+  field("Parcelas de recebimento","sale_count","1","number",'required min="1" max="24"')+field("Primeira data de recebimento prevista","sale_first",today(),"date","required")+'</div>'+
+  '<p class="muted">Use as taxas e datas do contrato ou da fatura da operadora. Ajuste os valores de cada parcela abaixo. Informe a data efetiva apenas para valores já recebidos.</p>'+
+  '<div id="sale-payment-plan" class="stack"></div><p id="sale-plan-sum" class="muted"></p><p class="muted">Após taxas: <strong id="cart-after-fee">—</strong></p>';
+}
+function rebuildSalePlan(){
+ const box=$("#sale-payment-plan");if(!box)return;
+ const method=form.elements.sale_method.value,first=form.elements.sale_first.value;
+ const count=Number(form.elements.sale_count.value),rate=String(form.elements.sale_rate.value).trim()===""?NaN:Number(String(form.elements.sale_rate.value).replace(",","."));
+ let fixed=0;try{fixed=money(form.elements.sale_fixed.value);}catch{rate=NaN;}
+ const total=cart.reduce((a,i)=>a+i.quantity*i.unit_price_cents,0);
+ const fee=Math.round(total*rate/100)+fixed;salePlan=[];
+ if(!first||!Number.isInteger(count)||count<1||count>24||!Number.isFinite(rate)||rate<0||rate>100||total<count||fee<0||fee>total){
+  box.innerHTML='<p class="muted">Informe a taxa, os valores e a primeira data para montar os recebimentos.</p>';$("#sale-plan-sum").textContent="";updateSalePreview();return;
+ }
+ const base=Math.floor(total/count);let accumulated=0,allocated=0;
+ salePlan=Array.from({length:count},(_,n)=>{
+  let gross=n===count-1?total-base*(count-1):base;accumulated+=gross;
+  let target=Math.round(fee*accumulated/total),partFee=target-allocated;allocated=target;
+  return {gross:(gross/100).toFixed(2).replace(".",","),fee:(partFee/100).toFixed(2).replace(".",","),due:plusMonths(first,n),settled:""};
+ });
+ box.innerHTML=salePlan.map((p,n)=>'<div class="purchase-line stack"><strong>Recebimento '+(n+1)+'</strong><div class="fields">'+
+  '<label>Valor bruto (R$)<input data-sp-gross="'+n+'" value="'+esc(p.gross)+'" inputmode="decimal" required></label>'+
+  '<label>Taxa desta parcela (R$)<input data-sp-fee="'+n+'" value="'+esc(p.fee)+'" inputmode="decimal" required></label>'+
+  '<label>Data prevista<input type="date" data-sp-due="'+n+'" value="'+p.due+'" required></label>'+
+  '<label>Data recebida, se já ocorreu<input type="date" data-sp-settled="'+n+'" max="'+today()+'"></label></div></div>').join("");
+ updateSalePreview();
+}
+function updateSalePreview(){
+ if(!$("#sale-plan-sum"))return;
+ let gross=0,fee=0;try{for(const p of salePlan){gross+=money(p.gross);fee+=money(p.fee);}}catch{}
+ const total=cart.reduce((a,i)=>a+i.quantity*i.unit_price_cents,0);
+ $("#sale-plan-sum").textContent=salePlan.length?"Recebimentos brutos "+br(gross)+" · Taxas "+br(fee)+" · Líquido previsto "+br(gross-fee)+(gross!==total?" · Confira a diferença com a venda.":""):"";
+ const known=cart.length>0&&cart.every(i=>{let p=product(i.product_id);return p?.tracked&&p.quantity>=i.quantity&&p.quantity>0});
+ let cost=known?cart.reduce((a,i)=>{let p=product(i.product_id);return a+Math.round(p.stock_cost_cents*i.quantity/p.quantity)},0):0;
+ $("#cart-after-fee").textContent=known&&salePlan.length&&gross===total?br(total-cost-fee):"Informe estoque e taxas para estimar";
+}
+function wireSalePlan(){
+ if(!$("#sale-payment-plan"))return;
+ const method=form.elements.sale_method,rate=form.elements.sale_rate,count=form.elements.sale_count,first=form.elements.sale_first,date=form.elements.date;
+ count.readOnly=method.value==="pix"||method.value==="cash";
+ method.onchange=()=>{
+  const card=method.value==="card"||method.value==="other";
+  rate.value=card?"":"0";count.value="1";count.readOnly=!card;first.value=card?"":date.value;rebuildSalePlan();
+ };
+ rate.oninput=rebuildSalePlan;form.elements.sale_fixed.oninput=rebuildSalePlan;count.onchange=rebuildSalePlan;first.onchange=rebuildSalePlan;
+ date.onchange=()=>{if(method.value==="pix"||method.value==="cash"){first.value=date.value;rebuildSalePlan();}};
+ $("#sale-payment-plan").oninput=e=>{
+  let t=e.target;for(const [key,field] of [["spGross","gross"],["spFee","fee"],["spDue","due"],["spSettled","settled"]])
+   if(t.dataset[key]!==undefined)salePlan[Number(t.dataset[key])][field]=t.value;
+  updateSalePreview();
+ };
+ rebuildSalePlan();
+}
+function salePlanPayload(){
+ if(!salePlan.length)throw Error("Informe a taxa e o calendário de recebimentos.");
+ const total=cart.reduce((a,i)=>a+i.quantity*i.unit_price_cents,0);
+ const parts=salePlan.map(p=>({gross_cents:money(p.gross),fee_cents:money(p.fee),due_on:p.due,settled_on:p.settled||null}));
+ if(parts.some(p=>p.gross_cents<1||p.fee_cents>p.gross_cents||!p.due_on)||parts.reduce((a,p)=>a+p.gross_cents,0)!==total)throw Error("Confira os valores, taxas e datas das parcelas.");
+ return parts;
+}
+async function openSaleDialog(kind,id){
+ purchaseKind=kind;purchaseEditing=id;const title=$("#purchase-title"),err='<p id="purchase-error" role="alert" class="notice" hidden></p>';
+ try{
+  if(kind==="sale_schedule"){
+   title.textContent="Recebimentos da venda";
+   const data=await saleRpc("schedule",{id});for(const i of data.installments)saleScheduleCache.set(i.id,i);
+   const rows=data.installments.map(i=>[esc(i.number)+"ª",dateLabel(i.due_on),br(i.gross_cents),br(i.fee_actual_cents??i.fee_estimated_cents),i.settled_on?"Recebido em "+dateLabel(i.settled_on):"Em aberto",
+    i.settled_on?"":'<button type="button" class="btn small" data-sale-settle="'+i.id+'">Receber</button> <button type="button" class="btn small" data-sale-reschedule="'+i.id+'">Alterar data</button>']);
+   pf.innerHTML=table(["Parcela","Data","Bruto","Taxa","Situação","Ações"],rows)+'<button type="button" class="btn" id="sale-close-schedule">Fechar</button>';
+   $("#sale-close-schedule").onclick=()=>pdlg.close();
+  }else{
+   const i=saleScheduleCache.get(id)||cashData?.receipts?.installments.find(x=>x.id===id);
+   if(!i)throw Error("Recebimento não encontrado. Atualize a tela.");
+   if(kind==="sale_settle"){
+    title.textContent="Confirmar recebimento";pf.innerHTML='<p>Parcela de '+br(i.gross_cents)+'. Informe a taxa efetivamente cobrada pela operadora.</p>'+
+     field("Data do recebimento","date",today(),"date",'required max="'+today()+'"')+field("Taxa efetiva (R$)","fee",(i.fee_estimated_cents/100).toFixed(2).replace(".",","),"text",'required inputmode="decimal"')+err+'<button class="btn primary" type="submit">Confirmar recebimento</button>';
+   }else{
+    title.textContent="Alterar data de recebimento";pf.innerHTML=field("Nova data prevista","date",i.due_on,"date","required")+err+'<button class="btn primary" type="submit">Salvar data</button>';
+   }
+  }
+  if(!pdlg.open)pdlg.showModal();
+ }catch(e){notice(e.message||"Não foi possível abrir os recebimentos.");}
+}
+pf.addEventListener("click",e=>{
+ const b=e.target.closest("[data-sale-settle],[data-sale-reschedule]");if(!b)return;
+ if(b.dataset.saleSettle)openSaleDialog("sale_settle",b.dataset.saleSettle);else openSaleDialog("sale_reschedule",b.dataset.saleReschedule);
+});
+
 function finance(){
  const rows=state.ledger.map(l=>[dateLabel(l.occurred_on),esc(l.description),esc(l.category),l.kind==="income"?tag("Entrada","ok"):tag("Saída","warn"),br(l.amount_cents)]);
- content.innerHTML='<section class="hero"><h1>Financeiro</h1><p class="muted">Registre entradas e saídas extras. Vendas recebidas e compras de estoque entram no caixa automaticamente.</p><div class="actions">'+button("Nova entrada ou saída","ledger","",true)+'</div></section>'+panel("Movimentações recentes",table(["Data","Descrição","Categoria","Tipo","Valor"],rows))+
+ content.innerHTML='<section class="hero"><h1>Financeiro</h1><p class="muted">Registre entradas e saídas extras. Vendas recebidas e parcelas de compras confirmadas entram no caixa nas datas registradas.</p><div class="actions">'+button("Nova entrada ou saída","ledger","",true)+'</div></section>'+panel("Movimentações recentes",table(["Data","Descrição","Categoria","Tipo","Valor"],rows))+
  panel("Simulador de pedido e lucro",'<p class="muted">Planeje seu pedido pelo lucro bruto que as vendas podem gerar. O desconto depende do total de produtos elegíveis a preço de referência da The Look.</p><p class="muted">A estimativa considera revenda integral nesse preço. Frete, taxas, despesas, descontos às clientes e produtos não vendidos podem reduzir o resultado.</p><form id="sim-form" class="stack">'+field("Valor dos produtos no pedido antes do desconto (R$)","amount","1.900,00","text",'required inputmode="decimal"')+
  '<details><summary>Montar pedido com o catálogo The Look</summary><div class="stack"><label>Buscar produto<input id="sim-search" placeholder="Nome do produto"></label><label>Produto da edição atual<select id="sim-product"></select></label><label>Quantidade<input id="sim-qty" type="number" min="1" max="10000" value="1"></label><button type="button" class="btn" id="sim-add">Adicionar ao pedido</button><div id="sim-items"></div></div></details></form><div id="sim-result" aria-live="polite"></div><div id="sim-tiers"></div>');
  const sim=$("#sim-form"),amount=sim.elements.amount,items=[];let timer,sequence=0;
@@ -166,6 +415,8 @@ function followups(){
  content.innerHTML='<section class="hero"><h1>Acompanhamentos</h1><p class="muted">Após uma venda vinculada à cliente, acompanhe os contatos sugeridos em 2 dias, 2 semanas e 2 meses.</p><div class="actions"><a class="btn" href="/piloto/agenda/">Abrir agenda e avisos push</a></div></section>'+panel("Contatos sugeridos",table(["Cliente","Etapa","Data","Ação"],rows))+'<p class="notice">Para receber um aviso no aparelho, agende o lembrete com a IVI e ative as notificações na agenda.</p>';
 }
 function openModal(kind,id=""){
+ if(["stock_in","purchase_receive","purchase_pay","purchase_reschedule","purchase_cancel","cash_baseline"].includes(kind)){openPurchaseDialog(kind,id);return;}
+ if(["sale_schedule","sale_settle","sale_reschedule"].includes(kind)){openSaleDialog(kind,id);return;}
  modal=kind;editing=id;cart=[];let title="",body="";
  if(kind==="product"){title="Produto próprio";body=field("Nome","name","","text","required maxlength=250")+field("Código (opcional)","sku")+field("Categoria","category")+field("Preço sugerido (R$)","price","","text",'inputmode="decimal"')}
  if(kind==="stock_in"){title="Entrada de estoque";body=select("Produto","product_id",[["","Selecione"],...state.products.map(p=>[p.id,p.name+" · "+p.sku])],id)+field("Quantidade recebida","quantity",1,"number","required min=1")+field("Custo total pago (R$)","cost","","text",'required inputmode="decimal"')+field("Avisar quando atingir","threshold",2,"number","required min=0")+field("Data do pagamento","date",today(),"date","required")}
@@ -182,7 +433,7 @@ function openModal(kind,id=""){
  const cid=o?.customer_id||(kind==="order"&&customer(id)?id:"");
  body=select("Cliente"+(kind==="order"?" *":""),"customer_id",optionsCustomers(),cid)+
  '<label>Buscar produto<input id="cart-search" placeholder="Nome ou código" autocomplete="off"></label><div id="cart-results" class="search-results"></div><div id="cart-lines"></div>'+
- (kind==="order"?'<p class="notice">Um lembrete para revisar este pedido será criado na Agenda amanhã às 9h. Os avisos dependem das notificações habilitadas.</p>'+area("Observações","note"):field("Valor já recebido (R$)","paid","0,00","text",'required inputmode="decimal"')+field("Data da venda","date",today(),"date","required"));
+ (kind==="order"?'<p class="notice">Um lembrete para revisar este pedido será criado na Agenda amanhã às 9h. Os avisos dependem das notificações habilitadas.</p>'+area("Observações","note"):salePaymentFields());
  }
  if(kind==="payment"){title="Receber pagamento";let s=state.sales.find(x=>x.id===id);body='<p class="notice">Saldo a receber '+br(s.revenue_cents-s.paid_cents)+'</p>'+field("Valor recebido (R$)","amount","","text",'required inputmode="decimal"')+field("Data","date",today(),"date","required")}
  if(kind==="ledger"){title="Lançamento financeiro";body=select("Tipo","kind",[["income","Entrada"],["expense","Saída"]])+field("Descrição","description","","text","required")+field("Categoria","category","Outros")+field("Valor (R$)","amount","","text",'required inputmode="decimal"')+field("Data","date",today(),"date","required")}
@@ -215,12 +466,13 @@ function updateCartTotals(){
  const known=cart.length>0&&cart.every(i=>{let p=product(i.product_id);return p?.tracked&&p.quantity>=i.quantity&&p.quantity>0});
  const cost=known?cart.reduce((a,i)=>{let p=product(i.product_id);return a+Math.round(p.stock_cost_cents*i.quantity/p.quantity)},0):0;
  profitEl.textContent=known?br(total-cost):"Informe estoque com custo suficiente para estimar";
+ updateSalePreview();
 }
 function drawCart(){
  $("#cart-lines").innerHTML=cart.map((i,n)=>'<div class="lineitem"><span>'+esc(product(i.product_id)?.name||"Produto")+'</span><input aria-label="Quantidade" data-qty="'+n+'" type="number" min="1" value="'+i.quantity+'"><input aria-label="Preço unitário em reais" data-price="'+n+'" value="'+(i.unit_price_cents/100).toFixed(2).replace(".",",")+'"><button type="button" class="close" data-remove="'+n+'" aria-label="Remover">×</button></div>').join("")+'<p class="muted">Total: <strong id="cart-total">'+br(cart.reduce((a,i)=>a+i.quantity*i.unit_price_cents,0))+'</strong></p><p class="muted">Lucro bruto estimado: <strong id="cart-profit">—</strong></p>';
- updateCartTotals();
+ updateCartTotals();if($("#sale-payment-plan"))wireSalePlan();
 }
-form.addEventListener("input",e=>{let t=e.target;if(t.dataset.qty!==undefined||t.dataset.price!==undefined){try{if(t.dataset.qty!==undefined)cart[+t.dataset.qty].quantity=number(t.value,1);else cart[+t.dataset.price].unit_price_cents=money(t.value);updateCartTotals()}catch{}}});
+form.addEventListener("input",e=>{let t=e.target;if(t.dataset.qty!==undefined||t.dataset.price!==undefined){try{if(t.dataset.qty!==undefined)cart[+t.dataset.qty].quantity=number(t.value,1);else cart[+t.dataset.price].unit_price_cents=money(t.value);updateCartTotals();if($("#sale-payment-plan"))rebuildSalePlan()}catch{}}});
 document.addEventListener("click",async e=>{
  let b=e.target.closest("button");if(!b)return;
  if(b.dataset.tab){tab=b.dataset.tab;render();return}
@@ -247,12 +499,15 @@ form.onsubmit=async e=>{
   form.querySelectorAll("[data-price]").forEach(t=>cart[+t.dataset.price].unit_price_cents=money(t.value));
   if(cart.some(i=>i.unit_price_cents<1))throw Error("Informe o preço de cada produto.");
   if(a==="order"&&!f.customer_id)throw Error("Selecione a cliente.");
-  d={customer_id:f.customer_id||null,items:cart,paid_cents:money(f.paid||"0"),date:f.date,note:f.note||"",order_id:a==="sale_order"?editing:null};a=a==="order"?"order":"sale";
+  const wasOrder=a==="order";
+  d={customer_id:f.customer_id||null,items:cart,date:f.date,note:f.note||"",order_id:a==="sale_order"?editing:null};
+  if(!wasOrder){d.payment_method=f.sale_method;d.installments=salePlanPayload();}
+  a=wasOrder?"order":"sale";
  }
  if(a==="payment")d={sale_id:editing,amount_cents:money(f.amount),date:f.date};
  if(a==="ledger")d={kind:f.kind,description:f.description,category:f.category,amount_cents:money(f.amount),date:f.date};
  if(a==="cancel_order"){a="cancel_order";d={id:editing}}
- await action(a,d);dlg.close();await refresh();notice("Registro salvo.");
+ if(a==="sale")await saleRpc("create",d);else await action(a,d);dlg.close();await refresh();notice("Registro salvo.");
  }catch(err){$("#form-error").textContent=err.message||"Não foi possível salvar."}finally{submit.disabled=false}
 };
 period={from:offset(-29),to:today()};
