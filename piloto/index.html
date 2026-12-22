@@ -1109,6 +1109,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
     <div id="avatar-control" class="avatar-control" hidden><img class="profile-avatar" id="profile-avatar" alt="Sua foto" hidden><form id="avatar-form"><label>Foto de perfil <input name="avatar" type="file" accept="image/jpeg,image/png,image/webp" required></label><button type="submit" class="secondary">Salvar foto</button></form></div>
     <details><summary>Editar perfil</summary><form id="profile" class="grid-form"><label>Seu nome <input name="displayName" maxlength="100" autocomplete="name" required></label><button>Salvar perfil</button></form></details>
     <div class="account-row"><a href="/suporte/">Suporte</a><a href="/piloto/agenda/">Agenda</a><a id="admin-library" href="/biblioteca/" hidden>Biblioteca</a><a id="admin-api" href="/piloto/ger-api/" hidden>Ger API</a><button id="logout" class="secondary">Sair</button></div>
+    <div class="account-row"><a class="action-link" href="/piloto/gestao/">Gestão do negócio</a></div>
     <details id="conversation-manager" class="sidebar-extra" open><summary>Minhas conversas</summary>
       <div class="conversation-tools">
         <button type="button" id="new-conversation">＋ Nova conversa</button>
@@ -1126,7 +1127,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
     <figure class="beauty-reference"><figcaption><a href="https://br.pinterest.com/pin/126100858312272940/" target="_blank" rel="noopener noreferrer">Referência visual · Mary Kay</a></figcaption></figure>
   </aside>
   <section id="dashboard" class="dashboard" hidden aria-label="Meu painel">
-    <div class="dashboard-hero"><h1 id="dashboard-heading">Que bom te ver!</h1><p>Veja como você tem usado a IVI e volte para a conversa quando quiser.</p><a id="open-chat" class="action-link" href="/piloto/?chat=1">Conversar com a IVI</a></div>
+    <div class="dashboard-hero"><h1 id="dashboard-heading">Que bom te ver!</h1><p>Veja como você tem usado a IVI e volte para a conversa quando quiser.</p><a id="open-chat" class="action-link" href="/piloto/?chat=1">Conversar com a IVI</a> <a class="action-link" href="/piloto/gestao/">Gestão do negócio</a></div>
     <div id="trial-dashboard-notice" class="trial-upgrade-notice" role="status" aria-live="polite" hidden>
       <div class="trial-upgrade-copy"><span class="trial-upgrade-label">Um recado da IVI</span><p class="trial-upgrade-message"></p></div>
       <a class="trial-upgrade-link" href="https://pay.herospark.com/ivi-mk-iniciadora-virtual-487329" target="_blank" rel="noopener noreferrer">Continuar com a IVI · R$ 69,90/mês</a>
