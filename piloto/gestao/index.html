@@ -58,7 +58,7 @@ dialog::backdrop{background:#34202c88}.dialoghead{display:flex;justify-content:s
 <nav class="topnav" aria-label="Acesso"><a href="/piloto/">Meu painel</a><a href="/piloto/?chat=1">Conversar com a IVI</a></nav></header>
 <div class="shell">
 <aside class="sidebar"><p class="eyebrow">Seu negócio</p><nav class="nav" id="nav" aria-label="Seções">
-<button data-tab="overview" aria-current="page">Visão geral</button><button data-tab="stock">Estoque e catálogo</button><button data-tab="sales">Vendas e pedidos</button><button data-tab="finance">Financeiro</button><button data-tab="account">Conta corrente</button><button data-tab="cash">Compras e caixa</button><button data-tab="customers">Clientes</button><button data-tab="followups">Acompanhamentos</button>
+<button data-tab="overview" aria-current="page">Visão geral</button><button data-tab="stock">Estoque e catálogo</button><button data-tab="sales">Vendas e pedidos</button><button data-tab="finance">Simulador de lucro</button><button data-tab="account">Conta corrente</button><button data-tab="cash">Compras e caixa</button><button data-tab="customers">Clientes</button><button data-tab="followups">Acompanhamentos</button>
 </nav></aside>
 <main><div id="status" role="status" aria-live="polite">Carregando sua gestão…</div>
 <div id="content" class="section" hidden></div></main></div>
@@ -427,8 +427,7 @@ function drawAccount(){
 }
 
 function finance(){
- const rows=state.ledger.map(l=>[dateLabel(l.occurred_on),esc(l.description),esc(l.category),l.kind==="income"?tag("Entrada","ok"):tag("Saída","warn"),br(l.amount_cents)]);
- content.innerHTML='<section class="hero"><h1>Financeiro</h1><p class="muted">Registre entradas e saídas extras. Vendas recebidas e parcelas de compras confirmadas entram no caixa nas datas registradas.</p><div class="actions">'+button("Nova entrada ou saída","ledger","",true)+'</div></section>'+panel("Conta corrente",'<p class="muted">Consulte o extrato completo com saldos acumulados, filtros e origem dos movimentos.</p>'+button("Abrir conta corrente","go","account"))+
+ content.innerHTML='<section class="hero"><h1>Simulador de lucro</h1><p class="muted">Simule o lucro potencial de um pedido e compare as faixas de desconto.</p></section>'+
  panel("Simulador de pedido e lucro",'<p class="muted">Planeje seu pedido pelo lucro bruto que as vendas podem gerar. O desconto depende do total de produtos elegíveis a preço de referência da The Look.</p><p class="muted">A estimativa considera revenda integral nesse preço. Frete, taxas, despesas, descontos às clientes e produtos não vendidos podem reduzir o resultado.</p><form id="sim-form" class="stack">'+field("Valor dos produtos no pedido antes do desconto (R$)","amount","1.900,00","text",'required inputmode="decimal"')+
  '<details><summary>Montar pedido com o catálogo The Look</summary><div class="stack"><label>Buscar produto<input id="sim-search" placeholder="Nome do produto"></label><label>Produto da edição atual<select id="sim-product"></select></label><label>Quantidade<input id="sim-qty" type="number" min="1" max="10000" value="1"></label><button type="button" class="btn" id="sim-add">Adicionar ao pedido</button><div id="sim-items"></div></div></details></form><div id="sim-result" aria-live="polite"></div><div id="sim-tiers"></div>');
  const sim=$("#sim-form"),amount=sim.elements.amount,items=[];let timer,sequence=0;
