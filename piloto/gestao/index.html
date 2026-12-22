@@ -73,7 +73,7 @@ const br=n=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).for
 const localDate=d=>new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
 const today=()=>localDate(new Date()), offset=n=>{let d=new Date();d.setUTCDate(d.getUTCDate()+n);return localDate(d)};
 const dateLabel=v=>v?String(v).slice(0,10).split("-").reverse().join("/"):"—";
-const money=v=>{let s=String(v??"").trim().replace(/R\$|\s/g,"");if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");let n=Number(s);if(!Number.isFinite(n)||n<0||n>100000000)throw Error("Informe um valor válido.");return Math.round(n*100)};
+const money=v=>{let s=String(v??"").trim().replace(/R\$|\s/g,"");if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");else if(/^\d{1,3}(?:\.\d{3})+$/.test(s))s=s.replace(/\./g,"");let n=Number(s);if(!Number.isFinite(n)||n<0||n>100000000)throw Error("Informe um valor válido.");return Math.round(n*100)};
 const number=(v,min=0)=>{let n=Number(v);if(!Number.isInteger(n)||n<min||n>100000)throw Error("Quantidade inválida.");return n};
 const button=(label,action,id="",primary=false)=>'<button type="button" class="btn '+(primary?"primary":"small")+'" data-action="'+esc(action)+'" data-id="'+esc(id)+'">'+esc(label)+'</button>';
 const metric=(label,value)=>'<div class="metric"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
@@ -150,7 +150,7 @@ function finance(){
   $("#sim-result").innerHTML=q.discount_pct==null?'<p class="notice">Valor abaixo do primeiro patamar informado. A tabela não atribui desconto a esse valor.</p>'+next:
    '<div class="metrics">'+metric("Desconto da faixa",q.discount_pct+"%")+metric("Investimento estimado",br(q.investment_cents))+metric("Lucro bruto estimado",br(q.gross_profit_cents))+'</div><p class="muted">Retorno sobre o investimento em produtos: '+Number(q.return_pct).toLocaleString("pt-BR",{maximumFractionDigits:2})+'%.</p>'+next;
   $("#sim-tiers").innerHTML='<h3>Patamares da tabela</h3>'+table(["A partir de","Desconto"],q.tiers.map(t=>[br(t.min_value_cents),t.discount_pct+"%"]));
-  if($("#sim-next"))$("#sim-next").onclick=()=>{amount.value=(q.next_min_cents/100).toFixed(2).replace(".",",");calc();};
+  if($("#sim-next"))$("#sim-next").onclick=()=>{if(items.length)return;amount.value=(q.next_min_cents/100).toFixed(2).replace(".",",");calc();};
  }catch(e){if(seq===sequence&&$("#sim-result"))$("#sim-result").textContent=e.message||"Não foi possível calcular."; }},250);};
  $("#sim-search").oninput=drawOptions;
  $("#sim-add").onclick=()=>{try{let p=catalog.find(x=>x.id===$("#sim-product").value),q=number($("#sim-qty").value,1);if(!p||q>10000)throw Error("Selecione um produto e uma quantidade válida.");let existing=items.find(i=>i.id===p.id);if(existing){if(existing.quantity+q>10000)throw Error("Quantidade máxima excedida.");existing.quantity+=q;}else{if(items.length>=100)throw Error("Máximo de 100 produtos diferentes.");items.push({id:p.id,name:p.name,price_cents:p.price_cents,quantity:q});}drawItems();calc();}catch(e){$("#sim-result").textContent=e.message;}};
