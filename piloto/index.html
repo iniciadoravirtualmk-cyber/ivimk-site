@@ -688,6 +688,15 @@ async function start() {
         if(url.protocol!=="https:") throw Error("unsafe_link");
         const link=document.createElement("a");
         link.href=url.href;
+        if (activeConversation && (url.hostname==="instagram.com" || url.hostname==="www.instagram.com") &&
+            url.pathname.replace(/\/+$/, "").toLowerCase()==="/mara_grazielle") {
+          const conversationId=activeConversation;
+          const recordClick=()=>{void supabase.rpc("ivi_record_referral_click",{p_conversation_id:conversationId}).then(({error})=>{
+            if(error) console.warn("Não foi possível registrar o clique de oportunidade.");
+          });};
+          link.addEventListener("click",recordClick);
+          link.addEventListener("auxclick",event=>{if(event.button===1)recordClick();});
+        }
         link.target="_blank";
         link.rel="noopener noreferrer";
         link.textContent=md?md[1]:part;
