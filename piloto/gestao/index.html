@@ -119,9 +119,9 @@ function stock(){
  const rows=tracked.map(p=>[esc(p.name)+'<br><span class="muted">'+esc(p.sku)+'</span>',esc(p.quantity),br(p.stock_cost_cents),p.quantity<=p.threshold?tag(p.quantity===0?"Zerado":"Baixo","warn"):tag("Regular","ok"),button("Entrada","stock_in",p.id)]);
  content.innerHTML='<section class="hero"><h1>Estoque e catálogo</h1><p class="muted">Escolha produtos da The Look ou cadastre seus próprios itens. Entradas registram quantidade e custo pago.</p><div class="actions">'+button("Entrada de estoque","stock_in","",true)+button("Produto próprio","product")+'</div></section>'+
  panel("Meu estoque",table(["Produto","Qtd.","Custo em estoque","Situação","Ação"],rows))+
- panel("Catálogo The Look",'<p class="muted">Produtos extraídos da revista disponível na biblioteca. Confira código e preço na edição indicada antes de usar.</p><label>Buscar por nome ou código<input id="catalog-search" placeholder="Ex. batom ou código"></label><div id="catalog-list"></div>');
+ panel("Catálogo The Look",'<p class="muted">Produtos extraídos da revista disponível na biblioteca. Confira nome, variante e preço na edição indicada antes de usar.</p>'+(state.catalog_status==="running"||state.catalog_status==="pending"?'<p class="notice">A edição está sendo processada.</p>':state.catalog_status==="error"?'<p class="notice">Algumas páginas precisam ser reprocessadas.</p>':'')+'<div class="actions">'+button("Atualizar catálogo","reload_catalog")+'</div><label>Buscar por nome ou código<input id="catalog-search" placeholder="Ex. batom ou código"></label><div id="catalog-list"></div>');
  const draw=()=>{let q=$("#catalog-search").value.toLocaleLowerCase("pt-BR"),list=state.products.filter(p=>!p.owner_id&&(!q||(p.name+" "+p.sku).toLocaleLowerCase("pt-BR").includes(q)));
- $("#catalog-list").innerHTML=list.length?table(["Produto","Código / fonte","Preço sugerido",""],list.slice(0,60).map(p=>[esc(p.name),esc(p.sku)+'<br><span class="muted">'+esc(p.edition||"")+' · p. '+esc(p.source_page||"")+'</span>',p.price_cents==null?"—":br(p.price_cents),button("Adicionar","stock_in",p.id)]))+'<p class="legend">Exibindo '+Math.min(60,list.length)+' de '+list.length+'. Refine a busca para ver outros itens.</p>':'<p class="empty">Nenhum produto encontrado. O catálogo é atualizado conforme a leitura da revista.</p>';};
+ $("#catalog-list").innerHTML=list.length?table(["Produto","Código / fonte","Preço sugerido",""],list.slice(0,60).map(p=>[esc(p.name),esc(p.reference_kind==="internal"?"Referência interna":p.sku)+'<br><span class="muted">'+esc(p.edition||"")+' · p. '+esc(p.source_page||"")+'</span>',p.price_cents==null?"—":br(p.price_cents),button("Adicionar","stock_in",p.id)]))+'<p class="legend">Exibindo '+Math.min(60,list.length)+' de '+list.length+'. Refine a busca para ver outros itens.</p>':'<p class="empty">Nenhum produto encontrado. O catálogo é atualizado conforme a leitura da revista.</p>';};
  $("#catalog-search").oninput=draw;draw();
 }
 function sales(){
@@ -198,7 +198,8 @@ document.addEventListener("click",async e=>{
  if(b.dataset.add){let p=product(b.dataset.add);cart.push({product_id:p.id,quantity:1,unit_price_cents:p.price_cents||0});$("#cart-search").value="";$("#cart-results").innerHTML="";drawCart();return}
  if(b.dataset.remove!==undefined){cart.splice(+b.dataset.remove,1);drawCart();return}
  let a=b.dataset.action,id=b.dataset.id;if(!a)return;
- if(a==="go"){tab=id;render()}else if(a==="period"){let to=today(),from=id==="month"?to.slice(0,8)+"01":offset(1-Number(id));await setPeriod(from,to)}
+ if(a==="reload_catalog"){try{await refresh();notice("Catálogo atualizado.")}catch(e){notice(e.message)}}
+ else if(a==="go"){tab=id;render()}else if(a==="period"){let to=today(),from=id==="month"?to.slice(0,8)+"01":offset(1-Number(id));await setPeriod(from,to)}
  else if(a==="history"){await showHistory(id)}
  else if(a==="followup"){try{await action("followup",{id});await refresh()}catch(e){notice(e.message)}}
  else openModal(a,id);
