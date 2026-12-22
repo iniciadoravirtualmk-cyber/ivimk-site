@@ -377,6 +377,7 @@ body main .legacy-content>section.editorial-9.editorial-9>div>div{width:min(100%
           <p class="mt-6 text-center text-sm" style="color: #9ca3af;">
             Acesso mediante confirmação do pagamento e convite por e-mail
           </p>
+          <p class="mt-4 text-center"><a href="https://wa.me/?text=Amiga%2C%20conhe%C3%A7a%20a%20IVI!%20Uma%20intelig%C3%AAncia%20artificial%20independente%20para%20ajudar%20consultoras%20de%20beleza%20com%20ideias%2C%20vendas%20e%20carreira.%20D%C3%A1%20uma%20olhada%3A%20https%3A%2F%2Fwww.ivimk.com.br%2F%3Futm_source%3Dwhatsapp%26utm_medium%3Dreferral%26utm_campaign%3Dconexao_janeiro_2027" id="ivi-share-friend" target="_blank" rel="noopener noreferrer" style="font-weight:700;color:#632041;text-decoration:underline;text-underline-offset:3px">Compartilhar a IVI com uma amiga</a></p>
         </div>
       </div>
     </section>
@@ -910,6 +911,7 @@ body main .legacy-content>section.editorial-9.editorial-9>div>div{width:min(100%
       }
     });
   }
+  document.getElementById("ivi-share-friend")?.addEventListener("click",()=>{if(consent==="granted" && started) window.fbq("trackCustom","ShareClick",{channel:"whatsapp"});});
   updateLinks();
   if(consent==='granted') startPixel();
   else if(consent!=='denied') panel.hidden=false;
