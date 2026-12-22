@@ -502,6 +502,56 @@ async function start() {
     }finally{pinButton.disabled=false;}
   });
 
+  const trialUpgradeUrl = "https://pay.herospark.com/ivi-mk-iniciadora-virtual-487329";
+  const noticeThreshold = 10;
+  let accessGeneration = 0;
+
+  function updateAccessView(access) {
+    const kind = access?.access_kind;
+    const remaining = Number(access?.remaining_interactions ?? 0);
+    const messages = {
+      subscription: "Assinatura ativa.",
+      trial: "Interações restantes: " + remaining,
+      trial_exhausted: "As interações do seu teste terminaram.",
+      no_access: "Sua conta ainda não tem um acesso ativo."
+    };
+    document.querySelector("#ivi-access-status").textContent = messages[kind] ?? "Não foi possível consultar seu acesso.";
+    document.querySelector("#usage-plan").textContent = ({subscription:"Assinatura",trial:"Teste",trial_exhausted:"Teste encerrado",no_access:"Sem acesso"})[kind] ?? "—";
+    chatAllowed = kind === "subscription" || (kind === "trial" && remaining > 0);
+    const exhausted = kind === "trial_exhausted" || (kind === "trial" && remaining === 0);
+    const showNotice = exhausted || (kind === "trial" && remaining > 0 && remaining <= noticeThreshold);
+    for (const notice of document.querySelectorAll(".trial-upgrade-notice")) {
+      notice.hidden = !showNotice;
+      if (!showNotice) continue;
+      const count = remaining === 1 ? "1 interação" : remaining + " interações";
+      notice.querySelector(".trial-upgrade-message").textContent = exhausted
+        ? "Nosso teste chegou ao fim. Quero continuar com você! Assine meu plano mensal e retome nossas conversas quando quiser."
+        : remaining <= 5
+          ? "Meu amor, " + (remaining === 1 ? "resta " : "restam ") + count + " no seu teste. Vamos continuar criando juntas? Você pode assinar a IVI e seguir com nossas conversas."
+          : "Um recadinho, meu amor: ainda temos " + count + " para aproveitar no seu teste. Se quiser continuar comigo, conheça a assinatura mensal.";
+      notice.querySelector(".trial-upgrade-link").href = trialUpgradeUrl;
+    }
+    if (!chatAllowed) messageForm.hidden = true;
+  }
+
+  async function refreshAccess() {
+    const owner = userId;
+    const generation = ++accessGeneration;
+    if (!owner || recovering || firstAccess) return;
+    try {
+      const {data:{session}} = await supabase.auth.getSession();
+      if (!session || owner !== userId || generation !== accessGeneration) return;
+      const access = await supabase.functions.invoke("ivi-access", {
+        headers: { Authorization: "Bearer " + session.access_token }
+      });
+      if (access.error || owner !== userId || generation !== accessGeneration || recovering) return;
+      updateAccessView(access.data);
+      if (chatView && chatAllowed && activeConversation && !sending) messageForm.hidden = false;
+    } catch { /* A próxima consulta atualiza o saldo. */ }
+  }
+
+  window.addEventListener("focus", () => { if (!sending) void refreshAccess(); });
+
   async function showSession(session) {
     if (userId !== session?.user.id) { selectAttachment(undefined); showAvatar(undefined); activeConversation=undefined; conversationList=[]; }
     userId = session?.user.id;
@@ -521,6 +571,9 @@ async function start() {
     const accessStatus = document.querySelector("#ivi-access-status");
     history.replaceChildren();
     accessStatus.textContent = "";
+    ++accessGeneration;
+    chatAllowed = false;
+    document.querySelectorAll(".trial-upgrade-notice").forEach(notice => notice.hidden = true);
     if (!userId) {
       if(linkError && !authNotice.textContent) authNotice.textContent = "Esse link de acesso expirou ou foi usado. Peça um novo e-mail de recuperação.";
       return;
@@ -549,19 +602,11 @@ async function start() {
       chatView ? Promise.resolve(null) : supabase.from("ivi_chat_turns").select("*",{count:"exact",head:true}).gte("created_at",since)
     ]);
     if (owner !== userId || recovering) return;
-    const messages = {
-      subscription: "Assinatura ativa.",
-      trial: "Interações restantes: " + (access.data?.remaining_interactions ?? 0),
-      trial_exhausted: "As interações do seu teste terminaram.",
-      no_access: "Sua conta ainda não tem um acesso ativo."
-    };
-    accessStatus.textContent = messages[access.data?.access_kind] ?? "Não foi possível consultar seu acesso.";
+    updateAccessView(access.data);
     showAvatar(avatar.data?.signedUrl);
     document.querySelector("#dashboard-heading").textContent = data?.display_name ? "Que bom te ver, "+data.display_name.split(/\s+/)[0]+"!" : "Que bom te ver!";
     document.querySelector("#usage-total").textContent = turns.count ?? "—";
     document.querySelector("#usage-month").textContent = month?.count ?? "—";
-    document.querySelector("#usage-plan").textContent = ({subscription:"Assinatura",trial:"Teste",trial_exhausted:"Teste encerrado",no_access:"Sem acesso"})[access.data?.access_kind] ?? "—";
-    chatAllowed=["subscription","trial"].includes(access.data?.access_kind);
     if(!await listConversations())return;
     if(owner!==userId)return;
     const requested=new URLSearchParams(location.search).get("conversa");
@@ -830,6 +875,13 @@ async function start() {
       });
       if (owner !== userId) return;
       if (data.error || typeof data?.answer !== "string") {
+        if (data.error === "access_unavailable") {
+          await refreshAccess();
+          if (owner !== userId) return;
+          turn.querySelector(".turn-answer").textContent = "Seu acesso está sem interações disponíveis. Confira seu plano para continuar comigo.";
+          endActivity("Confira seu plano de acesso.");
+          return;
+        }
         if (data.error === "refunded" || data.error === "invalid_attachment") pendingMessage = undefined;
         turn.querySelector(".turn-answer").textContent = "Não consegui responder agora. Sua mensagem ficou no campo para você tentar de novo.";
         endActivity("Resposta interrompida. Você pode tentar novamente.");
@@ -842,14 +894,8 @@ async function start() {
       if (data.question && data.question !== question) turn.querySelector(".turn-question").textContent = data.question;
       if (form.elements.question.value.trim() === typed) form.elements.question.value = "";
       if (attachment === file) selectAttachment(undefined);
-      const balance = document.querySelector("#ivi-access-status");
-      const trial = balance.textContent.match(/^Interações restantes: (\d+)$/);
-      if (trial) {
-        const remaining = Math.max(0, Number(trial[1]) - 1);
-        balance.textContent = remaining ? "Interações restantes: " + remaining : "As interações do seu teste terminaram.";
-        form.hidden = remaining === 0;
-        chatAllowed = remaining > 0;
-      }
+      await refreshAccess();
+      if (owner !== userId) return;
       void refreshUsage();
       void listConversations().then(ok=>{if(ok)renderConversations();});
       const replyOffset = turn.querySelector(".turn-author").getBoundingClientRect().top - feed.getBoundingClientRect().top;
@@ -921,7 +967,15 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
 
 
 </script>
-</head>
+<style id="trial-upgrade-notice-css">
+.trial-upgrade-notice{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:14px 18px;border:1px solid #edc5d8;background:#fff1f6;color:#53243d;border-radius:14px;min-width:0}
+.trial-upgrade-copy{min-width:0}.trial-upgrade-label{font-size:.78rem;font-weight:700;color:#97205a}.trial-upgrade-message{font-size:.85rem;line-height:1.45;margin:3px 0 0;color:#482b3b}
+.trial-upgrade-link{display:inline-block;flex-shrink:0;padding:9px 13px;background:#9c1e59;color:#fff!important;border-radius:8px;text-decoration:none;font-size:.81rem;font-weight:700;text-align:center;max-width:100%;white-space:normal}.trial-upgrade-link:hover{background:#70213f}
+#trial-chat-notice{margin:10px 15px 0;padding:10px 13px}
+.chat:has(#trial-chat-notice:not([hidden])){grid-template-rows:auto auto minmax(220px,1fr) auto}
+@media(max-width:900px),(pointer:coarse){.chat:has(#trial-chat-notice:not([hidden])){grid-template-rows:auto auto minmax(0,1fr) auto}#trial-chat-notice{margin:6px 10px 0;padding:8px 10px;gap:7px;flex-wrap:wrap}.trial-upgrade-message{font-size:.79rem}.trial-upgrade-link{padding:7px 10px;font-size:.76rem}body[data-keyboard-open] #trial-chat-notice{display:none!important}body[data-keyboard-open] .chat:has(#trial-chat-notice:not([hidden])){grid-template-rows:auto minmax(0,1fr) auto}}
+@media(max-width:700px){#trial-dashboard-notice{flex-wrap:wrap}}
+</style></head>
 <body>
 <header class="top"><a class="brand" href="/nova/"><span class="brand-portrait" aria-hidden="true"></span><span><strong>IVI MK</strong><span class="brand-full">Iniciadora Virtual MK</span></span></a><a href="/piloto/">Página inicial</a></header>
 <main class="shell">
@@ -965,6 +1019,10 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
   </aside>
   <section id="dashboard" class="dashboard" hidden aria-label="Meu painel">
     <div class="dashboard-hero"><h1 id="dashboard-heading">Que bom te ver!</h1><p>Veja como você tem usado a IVI e volte para a conversa quando quiser.</p><a id="open-chat" class="action-link" href="/piloto/?chat=1">Conversar com a IVI</a></div>
+    <div id="trial-dashboard-notice" class="trial-upgrade-notice" role="status" aria-live="polite" hidden>
+      <div class="trial-upgrade-copy"><span class="trial-upgrade-label">Um recado da IVI</span><p class="trial-upgrade-message"></p></div>
+      <a class="trial-upgrade-link" href="https://pay.herospark.com/ivi-mk-iniciadora-virtual-487329" target="_blank" rel="noopener noreferrer">Continuar com a IVI · R$ 69,90/mês</a>
+    </div>
     <div class="dashboard-metrics">
       <article><p>Interações registradas</p><strong id="usage-total">—</strong></article>
       <article><p>Nos últimos 30 dias</p><strong id="usage-month">—</strong></article>
@@ -973,6 +1031,10 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
   </section>
   <section id="chat-panel" class="chat" aria-labelledby="ivi-history-title" hidden>
     <header class="chat-head"><span class="portrait-avatar" aria-hidden="true"></span><div><h1 id="ivi-history-title">Conversa com a IVI</h1><p id="active-chat-title">Sua amiga virtual</p></div><a class="back-to-panel" href="/piloto/">Meu painel</a></header>
+    <div id="trial-chat-notice" class="trial-upgrade-notice" role="status" aria-live="polite" hidden>
+      <div class="trial-upgrade-copy"><span class="trial-upgrade-label">Um recado da IVI</span><p class="trial-upgrade-message"></p></div>
+      <a class="trial-upgrade-link" href="https://pay.herospark.com/ivi-mk-iniciadora-virtual-487329" target="_blank" rel="noopener noreferrer">Continuar com a IVI · R$ 69,90/mês</a>
+    </div>
     <div class="chat-feed" id="ivi-history" role="log" aria-label="Histórico da conversa"></div>
     <form id="ivi-message" class="composer" hidden>
       <label>Mensagem <textarea name="question" rows="1" maxlength="4000" placeholder="Me conta como posso te ajudar…" title="Enter para enviar, Shift+Enter para nova linha"></textarea></label>
