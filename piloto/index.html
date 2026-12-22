@@ -605,10 +605,13 @@ async function start() {
   }
 
   window.addEventListener("focus", () => { if (!sending) void refreshAccess(); });
+  const heartbeat=()=>{if(userId&&!document.hidden&&!recovering)void supabase.rpc("ivi_heartbeat");};
+  window.addEventListener("focus",heartbeat);document.addEventListener("visibilitychange",heartbeat);setInterval(heartbeat,60000);
 
   async function showSession(session) {
     if (userId !== session?.user.id) { selectAttachment(undefined); showAvatar(undefined); activeConversation=undefined; conversationList=[]; }
     userId = session?.user.id;
+    if(userId && !document.hidden)void supabase.rpc("ivi_heartbeat");
     messageForm.hidden = true;
     auth.hidden = Boolean(userId);
     account.hidden = !userId;
@@ -646,6 +649,7 @@ async function start() {
     if (data) profile.elements.displayName.value = data.display_name;
     document.querySelector("#greeting").textContent = data?.display_name ? "Olá, "+data.display_name.split(/\s+/)[0]+"!" : "Olá!";
     document.querySelector("#admin-library").hidden = owner !== "6cece8e8-5188-430d-95e2-e77ba1595516";
+    document.querySelector("#admin-api").hidden = owner !== "6cece8e8-5188-430d-95e2-e77ba1595516";
     const since = new Date(Date.now()-30*86400000).toISOString();
     const [access, turns, avatar, month] = await Promise.all([
       supabase.functions.invoke("ivi-access", {
@@ -1068,7 +1072,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
   body[data-keyboard-open]:has(#account:not([hidden]):not(.portal-dashboard)) .chat-head{min-height:44px;padding:4px 10px}
   body[data-keyboard-open] #account:not(.portal-dashboard) .chat-head .portrait-avatar{width:29px;height:29px;flex-basis:29px}
 }
-</style></head>
+</style><style>.account-row{flex-wrap:wrap}</style></head>
 <body>
 <header class="top"><a class="brand" href="/nova/"><span class="brand-portrait" aria-hidden="true"></span><span><strong>IVI MK</strong><span class="brand-full">Iniciadora Virtual MK</span></span></a><a href="/piloto/">Página inicial</a></header>
 <main class="shell">
@@ -1095,7 +1099,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
     <p id="ivi-access-status" class="access" role="status"></p>
     <div id="avatar-control" class="avatar-control" hidden><img class="profile-avatar" id="profile-avatar" alt="Sua foto" hidden><form id="avatar-form"><label>Foto de perfil <input name="avatar" type="file" accept="image/jpeg,image/png,image/webp" required></label><button type="submit" class="secondary">Salvar foto</button></form></div>
     <details><summary>Editar perfil</summary><form id="profile" class="grid-form"><label>Seu nome <input name="displayName" maxlength="100" autocomplete="name" required></label><button>Salvar perfil</button></form></details>
-    <div class="account-row"><a href="/suporte/">Suporte</a><a href="/piloto/agenda/">Agenda</a><a id="admin-library" href="/biblioteca/" hidden>Biblioteca</a><button id="logout" class="secondary">Sair</button></div>
+    <div class="account-row"><a href="/suporte/">Suporte</a><a href="/piloto/agenda/">Agenda</a><a id="admin-library" href="/biblioteca/" hidden>Biblioteca</a><a id="admin-api" href="/piloto/ger-api/" hidden>Ger API</a><button id="logout" class="secondary">Sair</button></div>
     <details id="conversation-manager" class="sidebar-extra" open><summary>Minhas conversas</summary>
       <div class="conversation-tools">
         <button type="button" id="new-conversation">＋ Nova conversa</button>
