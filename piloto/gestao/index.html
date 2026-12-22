@@ -132,7 +132,7 @@ function sales(){
 function finance(){
  const rows=state.ledger.map(l=>[dateLabel(l.occurred_on),esc(l.description),esc(l.category),l.kind==="income"?tag("Entrada","ok"):tag("Saída","warn"),br(l.amount_cents)]);
  content.innerHTML='<section class="hero"><h1>Financeiro</h1><p class="muted">Registre entradas e saídas extras. Vendas recebidas e compras de estoque entram no caixa automaticamente.</p><div class="actions">'+button("Nova entrada ou saída","ledger","",true)+'</div></section>'+panel("Movimentações recentes",table(["Data","Descrição","Categoria","Tipo","Valor"],rows))+
- panel("Simulador de retorno",'<p class="muted">Referência da tabela enviada. Simulação de venda integral pelo preço de referência, sem despesas. Confirme as condições da edição e o desconto efetivamente obtido.</p><form id="sim-form" class="fields">'+field("Valor de revenda (R$)","amount","550,00","text",'required inputmode="decimal"')+select("Desconto aplicado","discount",[[25,"25%"],[30,"30%"],[35,"35%"],[40,"40%"]],25)+'</form><div id="sim-result"></div>');
+ panel("Simulador de retorno",'<p class="muted">Referência da tabela enviada. Simulação de venda integral pelo preço de referência, sem despesas. Confirme as condições da edição e o desconto efetivamente obtido.</p><form id="sim-form" class="fields">'+field("Valor de revenda (R$)","amount","550,00","text",'required inputmode="decimal"')+select("Desconto aplicado","discount",[[25,"25%"],[30,"30%"],[35,"35%"],[40,"40%"]],25)+'</form><div id="sim-result"></div><h3>Referências da tabela</h3>'+table(["Valor em produtos","Desconto","Investimento","Lucro bruto"],[[br(55000),"25%",br(41250),br(13750)],[br(99000),"30%",br(69300),br(29700)],[br(210000),"35%",br(136500),br(73500)],[br(335000),"40%",br(201000),br(134000)]]));
  const calc=()=>{try{let f=new FormData($("#sim-form")),v=money(f.get("amount")),d=Number(f.get("discount")),cost=Math.round(v*(100-d)/100),profit=v-cost;
  $("#sim-result").innerHTML='<div class="metrics">'+metric("Investimento",br(cost))+metric("Lucro bruto",br(profit))+metric("Retorno sobre custo",cost?(profit/cost*100).toFixed(1).replace(".",",")+"%":"—")+'</div>';}catch{$("#sim-result").textContent="Informe um valor válido."}};
  $("#sim-form").oninput=calc;$("#sim-form").onsubmit=e=>e.preventDefault();calc();
@@ -188,10 +188,19 @@ function drawResults(){
  if(q.length<2){res.innerHTML="";return}
  res.innerHTML=state.products.filter(p=>(p.name+" "+p.sku).toLocaleLowerCase("pt-BR").includes(q)&&!cart.some(i=>i.product_id===p.id)).slice(0,25).map(p=>'<button type="button" data-add="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.sku)+' · estoque '+p.quantity+'</button>').join("")||'<p class="empty">Sem resultados.</p>';
 }
-function drawCart(){
- $("#cart-lines").innerHTML=cart.map((i,n)=>'<div class="lineitem"><span>'+esc(product(i.product_id)?.name||"Produto")+'</span><input aria-label="Quantidade" data-qty="'+n+'" type="number" min="1" value="'+i.quantity+'"><input aria-label="Preço unitário em reais" data-price="'+n+'" value="'+(i.unit_price_cents/100).toFixed(2).replace(".",",")+'"><button type="button" class="close" data-remove="'+n+'" aria-label="Remover">×</button></div>').join("")+'<p class="muted">Total: <strong id="cart-total">'+br(cart.reduce((a,i)=>a+i.quantity*i.unit_price_cents,0))+'</strong></p>';
+function updateCartTotals(){
+ const total=cart.reduce((a,i)=>a+i.quantity*i.unit_price_cents,0);
+ const totalEl=$("#cart-total"),profitEl=$("#cart-profit");if(!totalEl||!profitEl)return;
+ totalEl.textContent=br(total);
+ const known=cart.length>0&&cart.every(i=>{let p=product(i.product_id);return p?.tracked&&p.quantity>=i.quantity&&p.quantity>0});
+ const cost=known?cart.reduce((a,i)=>{let p=product(i.product_id);return a+Math.round(p.stock_cost_cents*i.quantity/p.quantity)},0):0;
+ profitEl.textContent=known?br(total-cost):"Informe estoque com custo suficiente para estimar";
 }
-form.addEventListener("input",e=>{let t=e.target;if(t.dataset.qty!==undefined||t.dataset.price!==undefined){try{if(t.dataset.qty!==undefined)cart[+t.dataset.qty].quantity=number(t.value,1);else cart[+t.dataset.price].unit_price_cents=money(t.value);$("#cart-total").textContent=br(cart.reduce((a,i)=>a+i.quantity*i.unit_price_cents,0))}catch{}}});
+function drawCart(){
+ $("#cart-lines").innerHTML=cart.map((i,n)=>'<div class="lineitem"><span>'+esc(product(i.product_id)?.name||"Produto")+'</span><input aria-label="Quantidade" data-qty="'+n+'" type="number" min="1" value="'+i.quantity+'"><input aria-label="Preço unitário em reais" data-price="'+n+'" value="'+(i.unit_price_cents/100).toFixed(2).replace(".",",")+'"><button type="button" class="close" data-remove="'+n+'" aria-label="Remover">×</button></div>').join("")+'<p class="muted">Total: <strong id="cart-total">'+br(cart.reduce((a,i)=>a+i.quantity*i.unit_price_cents,0))+'</strong></p><p class="muted">Lucro bruto estimado: <strong id="cart-profit">—</strong></p>';
+ updateCartTotals();
+}
+form.addEventListener("input",e=>{let t=e.target;if(t.dataset.qty!==undefined||t.dataset.price!==undefined){try{if(t.dataset.qty!==undefined)cart[+t.dataset.qty].quantity=number(t.value,1);else cart[+t.dataset.price].unit_price_cents=money(t.value);updateCartTotals()}catch{}}});
 document.addEventListener("click",async e=>{
  let b=e.target.closest("button");if(!b)return;
  if(b.dataset.tab){tab=b.dataset.tab;render();return}
