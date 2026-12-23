@@ -1081,7 +1081,17 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
   body[data-keyboard-open]:has(#account:not([hidden]):not(.portal-dashboard)) .chat-head{min-height:44px;padding:4px 10px}
   body[data-keyboard-open] #account:not(.portal-dashboard) .chat-head .portrait-avatar{width:29px;height:29px;flex-basis:29px}
 }
-</style><style>.account-row{flex-wrap:wrap}</style></head>
+</style><style>.account-row{flex-wrap:wrap}</style><style>
+/* No painel, o acesso à gestão fica junto ao botão de conversa. */
+.portal-dashboard .business-menu-link{display:none}
+#usage-plan,.sidebar .access,#mobile-access{overflow-wrap:normal;word-break:normal}
+#mobile-access{white-space:nowrap}
+@media(max-width:640px){
+  .dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dashboard-metrics article:last-child{grid-column:1 / -1}
+}
+</style>
+</head>
 <body>
 <header class="top"><a class="brand" href="/nova/"><span class="brand-portrait" aria-hidden="true"></span><span><strong>IVI MK</strong><span class="brand-full">Iniciadora Virtual MK</span></span></a><a href="/piloto/">Página inicial</a></header>
 <main class="shell">
@@ -1109,7 +1119,7 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
     <div id="avatar-control" class="avatar-control" hidden><img class="profile-avatar" id="profile-avatar" alt="Sua foto" hidden><form id="avatar-form"><label>Foto de perfil <input name="avatar" type="file" accept="image/jpeg,image/png,image/webp" required></label><button type="submit" class="secondary">Salvar foto</button></form></div>
     <details><summary>Editar perfil</summary><form id="profile" class="grid-form"><label>Seu nome <input name="displayName" maxlength="100" autocomplete="name" required></label><button>Salvar perfil</button></form></details>
     <div class="account-row"><a href="/suporte/">Suporte</a><a href="/piloto/agenda/">Agenda</a><a id="admin-library" href="/biblioteca/" hidden>Biblioteca</a><a id="admin-api" href="/piloto/ger-api/" hidden>Ger API</a><button id="logout" class="secondary">Sair</button></div>
-    <div class="account-row"><a class="action-link" href="/piloto/gestao/">Gestão do negócio</a></div>
+    <div class="account-row business-menu-link"><a class="action-link" href="/piloto/gestao/">Gestão do negócio</a></div>
     <details id="conversation-manager" class="sidebar-extra" open><summary>Minhas conversas</summary>
       <div class="conversation-tools">
         <button type="button" id="new-conversation">＋ Nova conversa</button>
