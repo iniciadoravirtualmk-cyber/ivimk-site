@@ -1082,7 +1082,21 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
   body[data-keyboard-open] #account:not(.portal-dashboard) .chat-head .portrait-avatar{width:29px;height:29px;flex-basis:29px}
 }
 </style><style>.account-row{flex-wrap:wrap}</style><style>
-/* No painel, o acesso à gestão fica junto ao botão de conversa. */
+.business-card{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:18px;padding:clamp(20px,3vw,32px);border:1px solid #e8c9d8;border-radius:22px;background:linear-gradient(115deg,#fff 15%,#fff1f7 100%);box-shadow:0 5px 18px #6923420a}
+.business-card-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:#f6dce9;color:#84264c}
+.business-card-icon svg{width:29px;height:29px}
+.business-card-copy{min-width:0}
+.business-card-copy .business-card-label{margin:0 0 4px;color:#84264c;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.business-card h2{margin:0;color:#60203e;font-size:clamp(1.7rem,3vw,2.5rem);line-height:1.15}
+.business-card-copy p:not(.business-card-label){margin:6px 0 0;color:var(--muted);line-height:1.5}
+.business-card-link{justify-self:start;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:640px){
+  .business-card{grid-template-columns:42px minmax(0,1fr);gap:12px;padding:16px;border-radius:17px}
+  .business-card-icon{width:42px;height:42px;border-radius:12px;align-self:start}
+  .business-card-icon svg{width:24px;height:24px}
+  .business-card-link{grid-column:1 / -1;justify-self:stretch}
+}
+/* No painel, a gestão tem um card próprio. */
 .portal-dashboard .business-menu-link{display:none}
 #usage-plan,.sidebar .access,#mobile-access{overflow-wrap:normal;word-break:normal}
 #mobile-access{white-space:nowrap}
@@ -1137,11 +1151,22 @@ start().catch(() => { status.textContent = "Não foi possível carregar a conex�
     <figure class="beauty-reference"><figcaption><a href="https://br.pinterest.com/pin/126100858312272940/" target="_blank" rel="noopener noreferrer">Referência visual · Mary Kay</a></figcaption></figure>
   </aside>
   <section id="dashboard" class="dashboard" hidden aria-label="Meu painel">
-    <div class="dashboard-hero"><h1 id="dashboard-heading">Que bom te ver!</h1><p>Veja como você tem usado a IVI e volte para a conversa quando quiser.</p><a id="open-chat" class="action-link" href="/piloto/?chat=1">Conversar com a IVI</a> <a class="action-link" href="/piloto/gestao/">Gestão do negócio</a></div>
+    <div class="dashboard-hero"><h1 id="dashboard-heading">Que bom te ver!</h1><p>Veja como você tem usado a IVI e volte para a conversa quando quiser.</p><a id="open-chat" class="action-link" href="/piloto/?chat=1">Conversar com a IVI</a></div>
     <div id="trial-dashboard-notice" class="trial-upgrade-notice" role="status" aria-live="polite" hidden>
       <div class="trial-upgrade-copy"><span class="trial-upgrade-label">Um recado da IVI</span><p class="trial-upgrade-message"></p></div>
       <a class="trial-upgrade-link" href="https://pay.herospark.com/ivi-mk-iniciadora-virtual-487329" target="_blank" rel="noopener noreferrer">Continuar com a IVI · R$ 69,90/mês</a>
     </div>
+    <section class="business-card" aria-labelledby="business-card-title">
+      <div class="business-card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 16v-4m6 4V8m6 8V4"/><path d="m4 9 6-4 4 1 5-3"/></svg>
+      </div>
+      <div class="business-card-copy">
+        <p class="business-card-label">Seu negócio</p>
+        <h2 id="business-card-title">Gestão do negócio</h2>
+        <p>Organize vendas, estoque, clientes e finanças em um só lugar.</p>
+      </div>
+      <a class="action-link business-card-link" href="/piloto/gestao/">Acessar gestão</a>
+    </section>
     <div class="dashboard-hero" style="padding:24px"><h2>Agenda IVI</h2><p>Agende lembretes com a IVI e ative notificações para receber avisos no seu aparelho.</p><a class="action-link" href="/piloto/agenda/">Abrir agenda e ativar avisos</a></div>
     <div class="dashboard-metrics">
       <article><p>Interações registradas</p><strong id="usage-total">—</strong></article>
