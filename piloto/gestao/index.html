@@ -49,15 +49,84 @@ dialog::backdrop{background:#34202c88}.dialoghead{display:flex;justify-content:s
 .lineitem{display:grid;grid-template-columns:minmax(0,1fr) 62px 96px 34px;gap:5px;align-items:center;border-bottom:1px solid var(--line);padding:7px 0;font-size:.84rem}
 .purchase-line{border:1px solid var(--line);border-radius:12px;padding:10px}.purchase-entry{border-bottom:1px solid var(--line);padding:10px 0}.purchase-entry summary{cursor:pointer}.lineitem input{padding:6px}.search-results{max-height:170px;overflow:auto;display:grid;gap:3px}.search-results button{border:1px solid var(--line);background:#fff;text-align:left;border-radius:7px;padding:7px;color:var(--berry)}
 [hidden]{display:none!important}
-@media(max-width:800px){.shell{grid-template-columns:1fr;gap:12px;margin:12px auto;padding:0 12px}.sidebar{position:static;padding:8px;border-radius:13px}.sidebar .eyebrow{display:none}.nav{display:flex;overflow:auto;margin:0;gap:4px}.nav button{white-space:nowrap;padding:8px 10px;font-size:.82rem}.top{padding:8px 12px}.topnav{gap:8px}.brand img{width:37px;height:37px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:13px}.hero{padding:18px}.fields{grid-template-columns:1fr}.lineitem{grid-template-columns:minmax(0,1fr) 52px 78px 30px}}
-@media(max-width:410px){.topnav a{font-size:.75rem}.metric{padding:10px}}
+
+/* Allow grid and flex children to shrink to the device width. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body,.top,.shell,.sidebar,main,.section,.stack,.fields,.metrics,.row,.actions,form,details{min-width:0}
+.section,.stack{grid-template-columns:minmax(0,1fr)}
+.section,.hero,.panel,.metric,.fields,.tablewrap,.purchase-line{max-width:100%}
+.row>*{min-width:0}
+input,select,textarea{max-width:100%}
+.tablewrap{width:100%;min-width:0;overscroll-behavior-inline:contain}
+#sim-result,#sim-tiers,#catalog-list,#purchase-lines,#purchase-parts,#cart-lines{min-width:0;max-width:100%}
+table{width:100%}
+.mobile-section{display:none}
+@media(max-width:900px){
+  body{font-size:1rem;line-height:1.5}
+  .top{padding:calc(8px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));gap:8px;flex-wrap:wrap}
+  .brand{gap:8px;flex:0 1 auto}.brand img{width:38px;height:38px;flex:none}
+  .brand small{font-size:.75rem}
+  .topnav{gap:6px;flex:0 1 auto;flex-wrap:wrap}
+  .topnav a{font-size:.875rem;min-height:44px;display:inline-flex;align-items:center;padding:4px}
+  .shell{grid-template-columns:minmax(0,1fr);gap:12px;margin:12px auto;padding:0 max(12px,env(safe-area-inset-right)) 20px max(12px,env(safe-area-inset-left))}
+  .sidebar{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;padding:8px 12px;border-radius:14px;box-shadow:0 2px 8px #7026480d}
+  #content{scroll-margin-top:calc(86px + env(safe-area-inset-top,0px))}
+  .sidebar>.eyebrow,.sidebar .nav{display:none}
+  .mobile-section{display:grid;gap:4px;font-size:.875rem;color:var(--berry)}
+  .mobile-section select{font-size:1rem;min-height:44px}
+  .hero{padding:clamp(16px,4vw,26px);border-radius:18px}
+  .panel{padding:clamp(14px,3vw,20px);border-radius:15px}
+  h1{font-size:clamp(2rem,6.5vw,3rem);overflow-wrap:break-word}
+  h2,.dialoghead h2{font-size:clamp(1.65rem,5vw,2.2rem);overflow-wrap:break-word}
+  h3{font-size:1.05rem}
+  .hero p,.muted,.notice,.panel p{overflow-wrap:break-word}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .metric{padding:12px;border-radius:13px}.metric span{font-size:.875rem}.metric strong{font-size:clamp(1.2rem,4.4vw,1.8rem)}
+  .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  label{font-size:.9rem}
+  input,select,textarea{font-size:1rem;min-height:44px;padding:9px 10px}
+  .check input{min-height:0}
+  .btn,.btn.small{min-height:44px;padding:9px 12px;font-size:.9rem;white-space:normal;text-align:center}
+  .close{width:44px;height:44px;flex:none}
+  .actions{gap:8px}.actions .btn{max-width:100%}
+  dialog{width:min(560px,calc(100% - 20px));max-width:calc(100% - 20px);max-height:calc(100dvh - 24px);padding:16px;overscroll-behavior:contain}
+  .dialoghead{gap:8px}
+}
+@media(max-width:640px){
+  .mobile-section{grid-template-columns:minmax(0,auto) minmax(0,1fr);align-items:center;gap:8px}
+  .fields{grid-template-columns:minmax(0,1fr)}
+  .actions .primary{flex:1 0 100%}
+  .actions .btn:not(.primary){flex:1 1 135px}
+  .lineitem{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px;gap:7px}
+  .lineitem>span{grid-column:1/-1;font-weight:600}
+  .tablewrap table[data-cols="2"]{table-layout:fixed}
+  .tablewrap table[data-cols="2"] th,.tablewrap table[data-cols="2"] td{overflow-wrap:anywhere}
+  .tablewrap table:not([data-cols="2"]){display:block}
+  .tablewrap table:not([data-cols="2"]) thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .tablewrap table:not([data-cols="2"]) tbody{display:grid;gap:9px}
+  .tablewrap table:not([data-cols="2"]) tr{display:grid;gap:5px;border:1px solid var(--line);border-radius:12px;padding:11px;background:#fff}
+  .tablewrap table:not([data-cols="2"]) td{display:grid;grid-template-columns:minmax(0,35%) minmax(0,1fr);gap:8px;border:0;padding:2px 0;overflow-wrap:anywhere}
+  .tablewrap table:not([data-cols="2"]) td::before{content:attr(data-label);font-size:.8rem;color:var(--muted);font-weight:600}
+  .tablewrap table:not([data-cols="2"]) td[data-label=""]{display:block}
+  .cell-value{min-width:0;overflow-wrap:anywhere}
+  .tablewrap table:not([data-cols="2"]) td[data-label="Ações"],.tablewrap table:not([data-cols="2"]) td[data-label="Ação"]{display:block}
+  .tablewrap td[data-label="Ações"] .cell-value,.tablewrap td[data-label="Ação"] .cell-value{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .tablewrap table:not([data-cols="2"]) td[data-label="Ações"]::before,.tablewrap table:not([data-cols="2"]) td[data-label="Ação"]::before{display:block}
+  .tablewrap table:not([data-cols="2"]) td[data-label=""]::before{content:none}
+  td .btn{white-space:normal}
+}
+@media(max-width:380px){
+  .topnav{gap:3px}.topnav a{padding:3px;font-size:.82rem}
+  .brand img{width:34px;height:34px}
+  .metric{padding:10px}
+}
 </style>
 </head>
 <body>
 <header class="top"><a class="brand" href="/piloto/"><img src="/piloto/ivi-icon-192.png" alt=""><span>IVI MK<small>Gestão do negócio</small></span></a>
-<nav class="topnav" aria-label="Acesso"><a href="/piloto/">Meu painel</a><a href="/piloto/?chat=1">Conversar com a IVI</a></nav></header>
+<nav class="topnav" aria-label="Acesso"><a href="/piloto/" aria-label="Meu painel">Painel</a><a href="/piloto/?chat=1" aria-label="Conversar com a IVI">Chat com a IVI</a></nav></header>
 <div class="shell">
-<aside class="sidebar"><p class="eyebrow">Seu negócio</p><nav class="nav" id="nav" aria-label="Seções">
+<aside class="sidebar"><p class="eyebrow">Seu negócio</p><label class="mobile-section" for="mobile-section">Seção da gestão<select id="mobile-section"><option value="overview">Visão geral</option><option value="stock">Estoque e catálogo</option><option value="sales">Vendas e pedidos</option><option value="finance">Simulador de lucro</option><option value="account">Conta corrente</option><option value="cash">Compras e caixa</option><option value="customers">Clientes</option><option value="followups">Acompanhamentos</option></select></label><nav class="nav" id="nav" aria-label="Seções">
 <button data-tab="overview" aria-current="page">Visão geral</button><button data-tab="stock">Estoque e catálogo</button><button data-tab="sales">Vendas e pedidos</button><button data-tab="finance">Simulador de lucro</button><button data-tab="account">Conta corrente</button><button data-tab="cash">Compras e caixa</button><button data-tab="customers">Clientes</button><button data-tab="followups">Acompanhamentos</button>
 </nav></aside>
 <main><div id="status" role="status" aria-live="polite">Carregando sua gestão…</div>
@@ -78,7 +147,7 @@ const money=v=>{let s=String(v??"").trim().replace(/R\$|\s/g,"");if(s.includes("
 const number=(v,min=0)=>{let n=Number(v);if(!Number.isInteger(n)||n<min||n>100000)throw Error("Quantidade inválida.");return n};
 const button=(label,action,id="",primary=false)=>'<button type="button" class="btn '+(primary?"primary":"small")+'" data-action="'+esc(action)+'" data-id="'+esc(id)+'">'+esc(label)+'</button>';
 const metric=(label,value)=>'<div class="metric"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
-const table=(heads,rows)=>rows.length?'<div class="tablewrap"><table><thead><tr>'+heads.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>':'<p class="empty">Ainda não há registros aqui.</p>';
+const table=(heads,rows)=>rows.length?'<div class="tablewrap"><table data-cols="'+heads.length+'"><thead><tr>'+heads.map(x=>'<th scope="col">'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>'<td data-label="'+esc(heads[i]||"")+'"><div class="cell-value">'+x+'</div></td>').join("")+'</tr>').join("")+'</tbody></table></div>':'<p class="empty">Ainda não há registros aqui.</p>';
 const panel=(title,body)=>'<section class="panel stack"><h2>'+esc(title)+'</h2>'+body+'</section>';
 const tag=(text,cl="")=>'<span class="tag '+cl+'">'+esc(text)+'</span>';
 const product=id=>state.products.find(p=>p.id===id), customer=id=>state.customers.find(c=>c.id===id);
@@ -98,8 +167,19 @@ async function refresh(){
 function render(){
  if(!state)return;
  document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===tab?"page":"false"));
+ $("#mobile-section").value=tab;
  if(tab==="overview")overview();else if(tab==="stock")stock();else if(tab==="sales")sales();else if(tab==="finance")finance();else if(tab==="account")account();else if(tab==="cash")cash();else if(tab==="customers")customers();else followups();
 }
+function goToTab(next){
+ if(!["overview","stock","sales","finance","account","cash","customers","followups"].includes(next))return;
+ tab=next;render();
+ if(matchMedia("(max-width:900px)").matches){
+  const h=content.querySelector("h1");
+  if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}
+  content.scrollIntoView({block:"start"});
+ }
+}
+$("#mobile-section").addEventListener("change",e=>goToTab(e.target.value));
 function overview(){
  const s=state.summary,r=report.summary,net=r.gross_profit_cents-(r.sale_fee_cents||0)+r.other_income_cents-r.expenses_cents;
  const max=Math.max(1,...report.days.map(x=>x.revenue_cents));
@@ -522,12 +602,12 @@ function drawCart(){
 form.addEventListener("input",e=>{let t=e.target;if(t.dataset.qty!==undefined||t.dataset.price!==undefined){try{if(t.dataset.qty!==undefined)cart[+t.dataset.qty].quantity=number(t.value,1);else cart[+t.dataset.price].unit_price_cents=money(t.value);updateCartTotals();if($("#sale-payment-plan"))rebuildSalePlan()}catch{}}});
 document.addEventListener("click",async e=>{
  let b=e.target.closest("button");if(!b)return;
- if(b.dataset.tab){tab=b.dataset.tab;render();return}
+ if(b.dataset.tab){goToTab(b.dataset.tab);return}
  if(b.dataset.add){let p=product(b.dataset.add);cart.push({product_id:p.id,quantity:1,unit_price_cents:p.price_cents||0});$("#cart-search").value="";$("#cart-results").innerHTML="";drawCart();return}
  if(b.dataset.remove!==undefined){cart.splice(+b.dataset.remove,1);drawCart();return}
  let a=b.dataset.action,id=b.dataset.id;if(!a)return;
  if(a==="reload_catalog"){try{await refresh();notice("Catálogo atualizado.")}catch(e){notice(e.message)}}
- else if(a==="go"){tab=id;render()}else if(a==="period"){let to=today(),from=id==="month"?to.slice(0,8)+"01":offset(1-Number(id));await setPeriod(from,to)}
+ else if(a==="go"){goToTab(id)}else if(a==="period"){let to=today(),from=id==="month"?to.slice(0,8)+"01":offset(1-Number(id));await setPeriod(from,to)}
  else if(a==="history"){await showHistory(id)}
  else if(a==="followup"){try{await action("followup",{id});await refresh()}catch(e){notice(e.message)}}
  else openModal(a,id);
