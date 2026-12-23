@@ -48,7 +48,10 @@ try {
           .filter(item => item.rect.right > root.clientWidth + 1 || item.rect.left < -1)
           .map(item => item.text);
         const tableOverflow = [...document.querySelectorAll('.tablewrap')].filter(el => el.scrollWidth > el.clientWidth + 1).length;
-        return { width: root.clientWidth, scroll: root.scrollWidth, overflowing, tableOverflow, bodySize: parseFloat(getComputedStyle(document.body).fontSize) };
+        const outside = root.scrollWidth > root.clientWidth + 1 ? [...document.querySelectorAll('body *')]
+          .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > root.clientWidth + 1; })
+          .slice(0, 25).map(el => ({ tag: el.tagName, cls: el.className, id: el.id, right: Math.round(el.getBoundingClientRect().right), width: Math.round(el.getBoundingClientRect().width) })) : [];
+        return { width: root.clientWidth, scroll: root.scrollWidth, overflowing, tableOverflow, outside, bodySize: parseFloat(getComputedStyle(document.body).fontSize) };
       });
       assert.ok(layout.scroll <= layout.width + 1, width + ' ' + tab + ' overflow: ' + JSON.stringify(layout));
       assert.deepEqual(layout.overflowing, [], width + ' ' + tab + ' elementos fora da tela');
