@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 
 const html = await readFile(new URL('../piloto/gestao/index.html', import.meta.url));
 const mock = "\nconst fixture={summary:{low_stock:1,pending_orders:1,receivable_cents:12000},catalog_source_id:\"cat\",products:[{id:\"p1\",name:\"Batom de longa duração rosa intenso\",sku:\"12345\",quantity:2,threshold:2,stock_cost_cents:2500,price_cents:4990,tracked:true,owner_id:null,source_id:\"cat\",edition:\"The Look dezembro\",source_page:25}],customers:[{id:\"c1\",name:\"Cliente de Teste\",profile:{phone:\"47000000000\",city:\"Balneário Camboriú\"}}],sales:[{id:\"s1\",sold_on:\"2026-12-20\",customer_id:\"c1\",revenue_cents:4990,cost_cents:2500,fee_cents:200,paid_cents:3000,payment_method:\"card\"}],orders:[{id:\"o1\",customer_id:\"c1\",state:\"pending\",items:[{name:\"Batom\",quantity:1}]}],followups:[{id:\"f1\",customer_id:\"c1\",label:\"Contato em 2 dias\",due_on:\"2026-12-24\",done:false}]};\nconst report={summary:{gross_profit_cents:2490,sale_fee_cents:200,other_income_cents:0,expenses_cents:0,revenue_cents:4990,cash_in_cents:4790,cash_out_cents:2500},days:[{report_date:\"2026-12-20\",revenue_cents:4990}]};\nexport const createClient=()=>({auth:{getSession:async()=>({data:{session:{user:{id:\"test\"}}}})},rpc:async(name,args)=>{let data;if(name===\"ivi_business_action\")data=fixture;else if(name===\"ivi_business_report\")data=report;else if(name===\"ivi_business_order_quote\")data={discount_pct:30,value_cents:190000,gross_profit_cents:57000,investment_cents:133000,return_pct:42.86,next_min_cents:210000,next_discount_pct:35,remaining_cents:20000,next_gross_profit_cents:73500,investment_difference_cents:3500,gross_profit_difference_cents:16500,tiers:[{min_value_cents:55000,discount_pct:25}]};else if(name===\"ivi_business_account_statement\")data={entries:[{occurred_on:\"2026-12-20\",description:\"Venda com descrição extensa para teste\",category:\"Venda\",source:\"sale\",kind:\"income\",amount_cents:4990,balance_cents:4990}],count:1,page_size:25,current_cents:4990,opening_cents:0,income_cents:4990,expense_cents:0,closing_cents:4990};else if(name===\"ivi_business_purchase_action\")data=args.p_action===\"list\"?{purchases:[]}:{months:[],due:[],actual_balance_cents:null,through:\"2027-03-22\",today:\"2026-12-22\",pending_cents:0};else if(name===\"ivi_business_sale_action\")data={months:[],installments:[],net_cents:0};return {data,error:null}}});\n";
@@ -13,7 +13,8 @@ const server = createServer((req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let browser;
 try {
-  browser = await chromium.launch({ headless: true });
+  const engine = process.env.BROWSER_ENGINE === 'webkit' ? webkit : chromium;
+  browser = await engine.launch({ headless: true });
   const page = await browser.newPage();
   await page.route('https://esm.sh/**', route => route.fulfill({
     contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: mock
@@ -65,7 +66,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], 'Erros de JavaScript');
-  console.log('OK — ' + checks + ' combinações de seção e largura, mais diálogos móveis.');
+  console.log('OK — ' + (process.env.BROWSER_ENGINE || 'chromium') + ': ' + checks + ' combinações de seção e largura, mais diálogos móveis.');
 } finally {
   if (browser) await browser.close();
   await new Promise(resolve => server.close(resolve));
