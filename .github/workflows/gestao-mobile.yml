@@ -23,6 +23,7 @@ jobs:
       matrix:
         engine: [chromium, webkit]
     runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.55.1-noble
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +31,6 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --no-package-lock playwright@1.55.1
-      - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: node tests/gestao-mobile.mjs
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}
