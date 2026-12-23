@@ -1,0 +1,30 @@
+name: Gestão mobile
+
+on:
+  pull_request:
+    paths:
+      - 'piloto/gestao/index.html'
+      - 'tests/gestao-mobile.mjs'
+      - '.github/workflows/gestao-mobile.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'piloto/gestao/index.html'
+      - 'tests/gestao-mobile.mjs'
+      - '.github/workflows/gestao-mobile.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  responsive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.55.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/gestao-mobile.mjs
