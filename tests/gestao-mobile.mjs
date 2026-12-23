@@ -51,7 +51,23 @@ try {
         const outside = root.scrollWidth > root.clientWidth + 1 ? [...document.querySelectorAll('body *')]
           .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > root.clientWidth + 1; })
           .slice(0, 25).map(el => ({ tag: el.tagName, cls: el.className, id: el.id, right: Math.round(el.getBoundingClientRect().right), width: Math.round(el.getBoundingClientRect().width) })) : [];
-        return { width: root.clientWidth, scroll: root.scrollWidth, overflowing, tableOverflow, outside, bodySize: parseFloat(getComputedStyle(document.body).fontSize) };
+        const textOverflow = root.scrollWidth > root.clientWidth + 1 ? [...document.querySelectorAll('body *')]
+          .filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2)
+          .slice(0, 30).map(el => ({ tag: el.tagName, cls: el.className, id: el.id, scroll: el.scrollWidth, client: el.clientWidth, left: Math.round(el.getBoundingClientRect().left) })) : [];
+        const ranges = [];
+        if (root.scrollWidth > root.clientWidth + 1) {
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode() && ranges.length < 20) {
+            const node = walker.currentNode;
+            if (!node.textContent.trim()) continue;
+            const range = document.createRange(); range.selectNodeContents(node);
+            const rect = range.getBoundingClientRect();
+            if (rect.right + window.scrollX > root.clientWidth + 1 && rect.width > 0) {
+              ranges.push({ text: node.textContent.trim().slice(0, 45), parent: node.parentElement?.tagName, right: Math.round(rect.right + window.scrollX) });
+            }
+          }
+        }
+        return { width: root.clientWidth, scroll: root.scrollWidth, scrollX: window.scrollX, overflowing, tableOverflow, outside, textOverflow, ranges, bodySize: parseFloat(getComputedStyle(document.body).fontSize) };
       });
       assert.ok(layout.scroll <= layout.width + 1, width + ' ' + tab + ' overflow: ' + JSON.stringify(layout));
       assert.deepEqual(layout.overflowing, [], width + ' ' + tab + ' elementos fora da tela');
